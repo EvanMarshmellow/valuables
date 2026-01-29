@@ -1,0 +1,23 @@
+High level goal. 
+The overarching goal of the next release is to get the map API up and running, with a display, ensuring the front end and back end are working together. 
+
+Original goals for the week: N/A
+
+Progress and issues: We set up the living doc and requirements we need like the APIs we need and high level goals for the project. We also decided our roles for this week and what to work on. Some issues we had we were people being sick and missing class so it was difficult to start discussing ideas 
+Questions for the product owner. 
+
+List any questions for your TA to be discussed in your Thursday project meeting. 
+In terms of programming our project, will the staff have deadlines or milestones to meet or as a team we should set that up?
+Do you have suggestions for how frontend and backend engineers should divide work at the beginning so we can work in parallel and connect everything smoothly later?   
+By the end of next week, what would be a good place to be in? Should we have components set up fully separately such as the Map API running, user login, messaging system, etc. or have a basic implementation of each and get them all connected asap so integration doesn't get complicated later on? 
+
+Goals for next week. Outline your plans and goals for the following week. Each bullet point should include a measurable task and a time estimate (no longer than a week). We recommend that you label these with the student(s) who is responsible for the item.
+Get familiar with APIs to set up the map feature
+Frontend / UI - UIkit - Thong Nguyen,  Zainab Ateeque, Tin Tran 
+Backend - MapKIit - Evan Marshall, Annabelle Martin, Tin Tran
+Goal is to finish it by Feb 2nd / before Feb 3rd
+Connect the Backend with frontend to display lost items between sessions - Everyone
+Goal is to finish it by Feb 3rd
+
+
+
