@@ -1,12 +1,30 @@
-# UW_Valuables2
-Our goal with this project is to create a mobile app to enable user to submit and find their lost items using our app Valuables
 
-Our goals are 
-1st) to implement a map and pin feature and store it in our system 
-2nd) attach user data to that pin and image of the lost item / small description
-3rd) Create a bounty system for lost items where users can put cash bounties for lost items
-4th) Add on a reputation system for users based on how trustworthy they are
-5th) ML categorization for lost items
-6th) Implement a way for places like the HUB to become official Lost and Found drop off points
+## UW Valuables2
 
-Our living doc: https://docs.google.com/document/d/1iF8nfwGuj0K-hpLh1iN-1OKtf7wsrf0dSilNMW6BSQw/edit?usp=sharing
+- [Living Project Document](https://docs.google.com/document/d/1iF8nfwGuj0K-hpLh1iN-1OKtf7wsrf0dSilNMW6BSQw/edit?usp=sharing)
+
+## Tech Stack
+
+- **Frontend:** Flutter
+- **Backend/Database:** Supabase
+- **ML/AI:** TBD (for item categorization)
+
+## Folder Layout
+
+- **Status Reports:** Weekly goals and progress report of the week
+- **frontend/valubales2:** Flutter app for the frontend
+
+## Getting Started
+
+```bash
+# Clone the repository
+git clone https://github.com/evanm05-UW/UW_Valuables2.git
+
+# Navigate to frontend
+cd frontend/valuables2
+
+# Install dependencies
+flutter pub get
+
+# Run the app
+flutter run
