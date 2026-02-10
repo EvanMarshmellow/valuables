@@ -1,0 +1,80 @@
+name: Flutter CI
+
+on:
+  push:
+    branches: [ main, master, develop ]
+  pull_request:
+    branches: [ main, master, develop ]
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Run Flutter Tests
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.10.8'
+          channel: 'stable'
+      
+      - name: Get dependencies
+        working-directory: frontend/valuables2
+        run: flutter pub get
+      
+      - name: Verify Flutter setup
+        working-directory: frontend/valuables2
+        run: flutter doctor -v
+      
+      - name: Analyze code
+        working-directory: frontend/valuables2
+        run: flutter analyze
+      
+      - name: Run tests
+        working-directory: frontend/valuables2
+        run: flutter test --coverage
+      
+      - name: Upload coverage to GitHub
+        uses: actions/upload-artifact@v3
+        with:
+          name: coverage-report
+          path: frontend/valuables2/coverage/lcov.info
+          
+  build-android:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    needs: test
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.10.8'
+          channel: 'stable'
+      
+      - name: Setup Java
+        uses: actions/setup-java@v3
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+      
+      - name: Get dependencies
+        working-directory: frontend/valuables2
+        run: flutter pub get
+      
+      - name: Build Android APK
+        working-directory: frontend/valuables2
+        run: flutter build apk --debug
+      
+      - name: Upload APK
+        uses: actions/upload-artifact@v3
+        with:
+          name: android-apk
+          path: frontend/valuables2/build/app/outputs/flutter-apk/app-debug.apk
