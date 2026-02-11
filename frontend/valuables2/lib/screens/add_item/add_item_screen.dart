@@ -1,3 +1,5 @@
+// The code in this file sets up the page for users to add a lost/found item
+// so it can be viewed by other users
 import 'package:flutter/material.dart';
 import 'add_item_form.dart';
 
