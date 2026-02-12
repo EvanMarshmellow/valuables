@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import './add_item_success_dialog.dart';
 
 class AddItemForm extends StatefulWidget {
   const AddItemForm({super.key});
@@ -11,15 +13,14 @@ class _AddItemFormState extends State<AddItemForm> {
   final _formKey = GlobalKey<FormState>();
   final _itemTypeController = TextEditingController();
   final _descriptionController = TextEditingController();
-  final _finderNameController = TextEditingController();
   DateTime? _foundDate;
   bool _dateError = false;
+  bool _isSubmitting = false;
 
   @override
   void dispose() {
     _itemTypeController.dispose();
     _descriptionController.dispose();
-    _finderNameController.dispose();
     super.dispose();
   }
 
@@ -37,18 +38,52 @@ class _AddItemFormState extends State<AddItemForm> {
     }
   }
 
-  void _submit() {
-    if (!_formKey.currentState!.validate()) 
-        return;
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
     if (_foundDate == null) {
       setState(() { _dateError = true; });
       return;
     }
 
-    // TODO: call SupabaseService to add item
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Item added successfully!')),
-    );
+    final userId = Supabase.instance.client.auth.currentUser?.id;
+    if (userId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('You must be logged in to add an item.')),
+      );
+      return;
+    }
+
+    setState(() { _isSubmitting = true; });
+
+    try {
+      await Supabase.instance.client.from('FoundItemPIN').insert({
+        'item_type': _itemTypeController.text.trim(),
+        'item_description': _descriptionController.text.trim(),
+        'date_found': _foundDate!.toIso8601String(),
+        'security_questions': {},
+        'finder': userId,
+        'flag': 'foundItem',
+      });
+
+      if (!mounted) return;
+
+      // Clear form
+      _formKey.currentState!.reset();
+      _itemTypeController.clear();
+      _descriptionController.clear();
+      setState(() { _foundDate = null; });
+
+      await AddItemSuccessDialog.show(context);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to add item: $e')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() { _isSubmitting = false; });
+      }
+    }
   }
 
   @override
@@ -108,22 +143,6 @@ class _AddItemFormState extends State<AddItemForm> {
           ),
           const SizedBox(height: 12),
 
-          // Finder Name
-          TextFormField(
-            controller: _finderNameController,
-            decoration: InputDecoration(
-              hintText: 'Finder Name',
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-            ),
-            validator: (value) {
-              if (value == null || value.trim().isEmpty) {
-                return 'Please enter finder name';
-              }
-              return null;
-            },
-          ),
-          const SizedBox(height: 12),
-
           // Found Date
           GestureDetector(
             onTap: _pickDate,
@@ -160,13 +179,19 @@ class _AddItemFormState extends State<AddItemForm> {
           SizedBox(
             height: 56,
             child: ElevatedButton(
-              onPressed: _submit,
+              onPressed: _isSubmitting ? null : _submit,
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.black,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
-              child: const Text('Submit', style: TextStyle(fontSize: 16)),
+              child: _isSubmitting
+                  ? const SizedBox(
+                      height: 24,
+                      width: 24,
+                      child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                    )
+                  : const Text('Submit', style: TextStyle(fontSize: 16)),
             ),
           ),
         ],
