@@ -17,7 +17,7 @@ void main() {
         'item_owner': 'Sarah Lee',
         'image_url': 'https://example.com/laptop.jpg',
         'possible_range': '500 meters',
-        'has_bonus': true,
+        'has_bounty': true,
         'bounty': 50.0,
         'created_at': '2026-02-10T09:15:00.000Z',
         'flag': 'active',
@@ -33,7 +33,7 @@ void main() {
       expect(lostItem.itemDescription, 'Black laptop');
       expect(lostItem.itemType, 'Electronics');
       expect(lostItem.itemOwner, 'Sarah Lee');
-      expect(lostItem.hasBonus, true);
+      expect(lostItem.hasBounty, true);
       expect(lostItem.bounty, 50.0);
       expect(lostItem.possibleRange, '500 meters');
     });
@@ -46,13 +46,13 @@ void main() {
         yCoord: -122.3117,
         itemDescription: 'Silver phone',
         itemType: 'Electronics',
-        securityQuestion: {'question': 'Wallpaper?', 'answer': 'Dog photo'},
+        securityQuestions: [],
         dateLost: DateTime.parse('2026-02-08T11:00:00.000Z'),
         datePosted: DateTime.parse('2026-02-09T10:00:00.000Z'),
         itemOwner: 'Mike Chen',
         imageUrl: 'https://example.com/phone.jpg',
         possibleRange: '1000 meters',
-        hasBonus: false,
+        hasBounty: false,
         bounty: 0.0,
         createdAt: DateTime.parse('2026-02-09T10:15:00.000Z'),
         flag: 'active',
@@ -66,7 +66,7 @@ void main() {
       expect(json['y_coord'], -122.3117);
       expect(json['item_description'], 'Silver phone');
       expect(json['item_owner'], 'Mike Chen');
-      expect(json['has_bonus'], false);
+      expect(json['has_bounty'], false);
       expect(json['bounty'], 0.0);
     });
 
@@ -84,7 +84,7 @@ void main() {
         'item_owner': 'Tom Brown',
         'image_url': 'https://example.com/wallet.jpg',
         'possible_range': '200 meters',
-        'has_bonus': true,
+        'has_bounty': true,
         'bounty': 100, // Integer value
         'created_at': '2026-02-08T08:30:00.000Z',
         'flag': 'active',
@@ -106,13 +106,13 @@ void main() {
         yCoord: -118.2437,
         itemDescription: 'Blue jacket',
         itemType: 'Clothing',
-        securityQuestion: {'question': 'Brand?', 'answer': 'Nike'},
+        securityQuestions: [],
         dateLost: DateTime.parse('2026-02-05T18:00:00.000Z'),
         datePosted: DateTime.parse('2026-02-06T09:00:00.000Z'),
         itemOwner: 'Emma Davis',
         imageUrl: 'https://example.com/jacket.jpg',
         possibleRange: '750 meters',
-        hasBonus: true,
+        hasBounty: true,
         bounty: 25.5,
         createdAt: DateTime.parse('2026-02-06T09:30:00.000Z'),
         flag: 'active',
@@ -129,7 +129,7 @@ void main() {
       expect(json.containsKey('date_lost'), true);
       expect(json.containsKey('date_posted'), true);
       expect(json.containsKey('item_owner'), true);
-      expect(json.containsKey('has_bonus'), true);
+      expect(json.containsKey('has_bounty'), true);
       expect(json.containsKey('bounty'), true);
     });
 
@@ -147,7 +147,7 @@ void main() {
         'item_owner': 'Lisa Wang',
         'image_url': 'https://example.com/book.jpg',
         'possible_range': '300 meters',
-        'has_bonus': false,
+        'has_bounty': false,
         'bounty': 0.0,
         'created_at': '2026-02-07T12:15:00.000Z',
         'flag': 'found',
@@ -157,7 +157,6 @@ void main() {
       final lostItem = LostItem.fromJson(json);
 
       // Assert
-      expect(lostItem.securityQuestion, isNull);
       expect(lostItem.itemDescription, 'Textbook');
       expect(lostItem.flag, 'found');
     });
