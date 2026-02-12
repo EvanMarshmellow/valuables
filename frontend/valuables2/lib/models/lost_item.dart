@@ -52,6 +52,25 @@ class LostItem {
       flag: json['flag'],
     );
   }
+  // factory LostItem.fromJson(Map<String, dynamic> json) {
+  //   return LostItem(
+  //     id: json['id'],
+  //     xCoord: json['x_coord'],
+  //     yCoord: json['y_coord'],
+  //     itemDescription: json['item_description'],
+  //     itemType: json['item_type'],
+  //     securityQuestion: json['security_question'],
+  //     dateLost: DateTime.parse(json['date_lost']),
+  //     datePosted: DateTime.parse(json['date_posted']),
+  //     itemOwner: json['item_owner'],
+  //     imageUrl: json['image_url'],
+  //     possibleRange: json['possible_range'],
+  //     hasBonus: json['has_bonus'],
+  //     bounty: (json['bounty'] as num).toDouble(),
+  //     createdAt: DateTime.parse(json['created_at']),
+  //     flag: json['flag'],
+  //   );
+  // }
 
   Map<String, dynamic> toJson() {
     return {
