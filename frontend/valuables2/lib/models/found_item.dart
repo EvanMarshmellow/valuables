@@ -4,7 +4,7 @@ class FoundItem {
   final double yCoord;
   final String itemDescription;
   final String itemType;
-  final Map<String, dynamic>? securityQuestion;
+  final List<dynamic> securityQuestions;
   final DateTime dateFound;
   final String finder;
   final String imageUrl;
@@ -17,7 +17,7 @@ class FoundItem {
     required this.yCoord,
     required this.itemDescription,
     required this.itemType,
-    this.securityQuestion,
+    required this.securityQuestions,
     required this.dateFound,
     required this.finder,
     required this.imageUrl,
@@ -28,14 +28,14 @@ class FoundItem {
   factory FoundItem.fromJson(Map<String, dynamic> json) {
     return FoundItem(
       id: json['id'],
-      xCoord: json['x_coord'],
-      yCoord: json['y_coord'],
+      xCoord: (json['x_coord'] as num).toDouble(),
+      yCoord: (json['y_coord'] as num).toDouble(),
       itemDescription: json['item_description'],
       itemType: json['item_type'],
-      securityQuestion: json['security_question'],
+      securityQuestions: json['security_questions'] ?? [],      
       dateFound: DateTime.parse(json['date_found']),
       finder: json['finder'],
-      imageUrl: json['image_url'],
+      imageUrl: json['image_url'] ?? '',
       createdAt: DateTime.parse(json['created_at']),
       flag: json['flag'],
     );
@@ -47,11 +47,11 @@ class FoundItem {
       'y_coord': yCoord,
       'item_description': itemDescription,
       'item_type': itemType,
-      'security_question': securityQuestion,
-      'date_found': dateFound.toIso8601String(),
+      'security_questions': securityQuestions,
+      'date_found': dateFound.toIso8601String().split('T')[0],
       'finder': finder,
       'image_url': imageUrl,
-      'flag': flag,
+      'flag': 'foundItem',
     };
   }
 }
