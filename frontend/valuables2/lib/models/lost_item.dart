@@ -4,14 +4,14 @@ class LostItem {
   final double yCoord;
   final String itemDescription;
   final String itemType;
-  final Map<String, dynamic>? securityQuestion;
+  final List<dynamic> securityQuestions;
   final DateTime dateLost;
   final DateTime datePosted;
   final String itemOwner;
-  final String imageUrl;
-  final String possibleRange;
-  final bool hasBonus;
-  final double bounty;
+  final String? imageUrl;
+  final String? possibleRange;
+  final bool? hasBounty;
+  final double? bounty;
   final DateTime createdAt;
   final String flag;
 
@@ -21,14 +21,14 @@ class LostItem {
     required this.yCoord,
     required this.itemDescription,
     required this.itemType,
-    this.securityQuestion,
+    required this.securityQuestions,
     required this.dateLost,
     required this.datePosted,
     required this.itemOwner,
-    required this.imageUrl,
-    required this.possibleRange,
-    required this.hasBonus,
-    required this.bounty,
+    this.imageUrl,
+    this.possibleRange,
+    this.hasBounty,
+    this.bounty,
     required this.createdAt,
     required this.flag,
   });
@@ -36,18 +36,18 @@ class LostItem {
   factory LostItem.fromJson(Map<String, dynamic> json) {
     return LostItem(
       id: json['id'],
-      xCoord: json['x_coord'],
-      yCoord: json['y_coord'],
+      xCoord: (json['x_coord'] as num).toDouble(),
+      yCoord: (json['y_coord'] as num).toDouble(),
       itemDescription: json['item_description'],
       itemType: json['item_type'],
-      securityQuestion: json['security_question'],
+      securityQuestions: json['security_questions'] ?? [],
       dateLost: DateTime.parse(json['date_lost']),
       datePosted: DateTime.parse(json['date_posted']),
       itemOwner: json['item_owner'],
       imageUrl: json['image_url'],
-      possibleRange: json['possible_range'],
-      hasBonus: json['has_bonus'],
-      bounty: (json['bounty'] as num).toDouble(),
+      possibleRange: json['possible_range']?.toString(),
+      hasBounty: json['has_bounty'],
+      bounty: json['bounty'] != null ? (json['bounty'] as num).toDouble() : null,
       createdAt: DateTime.parse(json['created_at']),
       flag: json['flag'],
     );
@@ -59,15 +59,15 @@ class LostItem {
       'y_coord': yCoord,
       'item_description': itemDescription,
       'item_type': itemType,
-      'security_question': securityQuestion,
-      'date_lost': dateLost.toIso8601String(),
-      'date_posted': datePosted.toIso8601String(),
+      'security_questions': securityQuestions,
+      'date_lost': dateLost.toIso8601String().split('T')[0],
+      'date_posted': datePosted.toIso8601String().split('T')[0],
       'item_owner': itemOwner,
       'image_url': imageUrl,
       'possible_range': possibleRange,
-      'has_bonus': hasBonus,
+      'has_bounty': hasBounty,
       'bounty': bounty,
-      'flag': flag,
+      'flag': 'lostItem',
     };
   }
 }
