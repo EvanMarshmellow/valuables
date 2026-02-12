@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'add_item_success_dialog.dart';
+import './add_item_success_dialog.dart';
 
 class AddItemForm extends StatefulWidget {
   const AddItemForm({super.key});

@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/found_item.dart';
+import '../models/lost_item.dart';
 
 class SupabaseService {
   final _client = Supabase.instance.client;
