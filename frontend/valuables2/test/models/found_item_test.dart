@@ -7,13 +7,15 @@ void main() {
       // Arrange
       final json = {
         'id': 'test-id-123',
+        'user_id': 'user-uuid-123',
         'x_coord': 47.6547,
         'y_coord': -122.3117,
         'item_description': 'Blue water bottle',
         'item_type': 'Bottle',
-        'security_question': {'question': 'What brand?', 'answer': 'Nalgene'},
+        'security_questions': [
+          {'question': 'What brand?', 'answer': 'Nalgene'},
+        ],
         'date_found': '2026-02-10T10:00:00.000Z',
-        'finder': 'John Doe',
         'image_url': 'https://example.com/image.jpg',
         'created_at': '2026-02-10T10:30:00.000Z',
         'flag': 'active',
@@ -24,12 +26,12 @@ void main() {
 
       // Assert
       expect(foundItem.id, 'test-id-123');
+      expect(foundItem.userId, 'user-uuid-123');
       expect(foundItem.xCoord, 47.6547);
       expect(foundItem.yCoord, -122.3117);
       expect(foundItem.itemDescription, 'Blue water bottle');
       expect(foundItem.itemType, 'Bottle');
-      // securityQuestion property removed from model
-      expect(foundItem.finder, 'John Doe');
+      expect(foundItem.securityQuestions.length, 1);
       expect(foundItem.flag, 'active');
     });
 
@@ -37,13 +39,15 @@ void main() {
       // Arrange
       final foundItem = FoundItem(
         id: 'test-id-456',
+        userId: 'user-uuid-456',
         xCoord: 47.6547,
         yCoord: -122.3117,
         itemDescription: 'Red backpack',
         itemType: 'Backpack',
-        securityQuestions: [],
+        securityQuestions: [
+          {'question': 'Brand?', 'answer': 'Nike'},
+        ],
         dateFound: DateTime.parse('2026-02-10T14:00:00.000Z'),
-        finder: 'Jane Smith',
         imageUrl: 'https://example.com/backpack.jpg',
         createdAt: DateTime.parse('2026-02-10T14:30:00.000Z'),
         flag: 'active',
@@ -53,23 +57,24 @@ void main() {
       final json = foundItem.toJson();
 
       // Assert
+      expect(json['user_id'], 'user-uuid-456');
       expect(json['x_coord'], 47.6547);
       expect(json['y_coord'], -122.3117);
       expect(json['item_description'], 'Red backpack');
       expect(json['item_type'], 'Backpack');
-      // securityQuestion removed from model
-      expect(json['finder'], 'Jane Smith');
+      expect(json['security_questions'].length, 1);
     });
 
     test('fromJson should handle null security question', () {
       // Arrange
       final json = {
         'id': 'test-id-789',
+        'user_id': 'user-uuid-789',
         'x_coord': 40.7128,
         'y_coord': -74.0060,
         'item_description': 'Keys',
         'item_type': 'Keys',
-        'security_question': null,
+        'security_questions': null,
         'date_found': '2026-02-09T08:00:00.000Z',
         'finder': 'Alice Johnson',
         'image_url': 'https://example.com/keys.jpg',
@@ -82,19 +87,22 @@ void main() {
 
       // Assert
       expect(foundItem.itemDescription, 'Keys');
+      expect(foundItem.securityQuestions, []);
     });
 
     test('fromJson and toJson should be reversible', () {
       // Arrange
       final originalJson = {
         'id': 'reversible-test',
+        'user_id': 'user-uuid-reverse',
         'x_coord': 34.0522,
         'y_coord': -118.2437,
         'item_description': 'Sunglasses',
         'item_type': 'Accessories',
-        'security_question': {'question': 'Color?', 'answer': 'Black'},
+        'security_questions': [
+          {'question': 'Color?', 'answer': 'Black'},
+        ],
         'date_found': '2026-02-08T12:00:00.000Z',
-        'finder': 'Bob Wilson',
         'image_url': 'https://example.com/sunglasses.jpg',
         'created_at': '2026-02-08T12:20:00.000Z',
         'flag': 'active',
@@ -105,10 +113,15 @@ void main() {
       final resultJson = foundItem.toJson();
 
       // Assert
+      expect(resultJson['user_id'], originalJson['user_id']);
       expect(resultJson['x_coord'], originalJson['x_coord']);
       expect(resultJson['y_coord'], originalJson['y_coord']);
       expect(resultJson['item_description'], originalJson['item_description']);
       expect(resultJson['item_type'], originalJson['item_type']);
+      expect(
+        resultJson['security_questions'],
+        originalJson['security_questions'],
+      );
     });
   });
 }

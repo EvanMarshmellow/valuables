@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:valuables2/widgets/bottom_nav_bar.dart';
-// import 'screens/add_item/add_item_screen.dart'; add back when add item screen is implemented
+import 'screens/add_item/add_item_screen.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
@@ -9,7 +9,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await dotenv.load(fileName: '.env');
+  await dotenv.load();
 
   await Supabase.initialize(
     url: dotenv.env['SUPABASE_URL']!,
