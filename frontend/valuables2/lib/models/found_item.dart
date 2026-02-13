@@ -27,17 +27,17 @@ class FoundItem {
 
   factory FoundItem.fromJson(Map<String, dynamic> json) {
     return FoundItem(
-      id: json['id'],
-      xCoord: (json['x_coord'] as num).toDouble(),
-      yCoord: (json['y_coord'] as num).toDouble(),
-      itemDescription: json['item_description'],
-      itemType: json['item_type'],
-      securityQuestions: json['security_questions'] ?? [],      
-      dateFound: DateTime.parse(json['date_found']),
-      finder: json['finder'],
+      id: json['id'] ?? '',
+      xCoord: (json['x_coord'] as num?)?.toDouble() ?? 0.0,
+      yCoord: (json['y_coord'] as num?)?.toDouble() ?? 0.0,
+      itemDescription: json['item_description'] ?? '',
+      itemType: json['item_type'] ?? '',
+      securityQuestions: json['security_questions'] ?? [],
+      dateFound: DateTime.tryParse(json['date_found'] ?? '') ?? DateTime.now(),
+      finder: json['finder'] ?? '',
       imageUrl: json['image_url'] ?? '',
-      createdAt: DateTime.parse(json['created_at']),
-      flag: json['flag'],
+      createdAt: DateTime.tryParse(json['created_at'] ?? '') ?? DateTime.now(),
+      flag: json['flag'] ?? '',
     );
   }
 

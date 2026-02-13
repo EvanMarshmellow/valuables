@@ -2,7 +2,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../models/found_item.dart';
-import '../../services/supabase_service.dart';
 
 class FoundItemsList extends StatelessWidget {
   const FoundItemsList({super.key});
@@ -56,10 +55,11 @@ class FoundItemsList extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Image.network(
-                            item.imageUrl,
+                            item.imageUrl, // fallback to empty string or placeholder
                             height: 100,
                             width: double.infinity,
                             fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) => const Icon(Icons.broken_image),
                           ),
                           Padding(
                             padding: const EdgeInsets.all(8.0),

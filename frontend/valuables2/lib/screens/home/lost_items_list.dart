@@ -55,10 +55,11 @@ class LostItemsList extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Image.network(
-                            item.imageUrl,
+                            item.imageUrl ?? '', // fallback to empty string or placeholder
                             height: 100,
                             width: double.infinity,
                             fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) => const Icon(Icons.broken_image),
                           ),
                           Padding(
                             padding: const EdgeInsets.all(8.0),
@@ -82,11 +83,18 @@ class LostItemsList extends StatelessWidget {
                           Padding(
                             padding: const EdgeInsets.all(8.0),
                             child: Text(
-                              item.bounty > 0
-                                  ? '\$${item.bounty.toStringAsFixed(0)} bounty'
+                              (item.bounty ?? 0) > 0
+                                  ? '\$${(item.bounty ?? 0).toStringAsFixed(0)} bounty'
                                   : 'No bounty',
+                              style: const TextStyle(fontSize: 12, color: Colors.green),
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.all(8.0),
+                            child: Text(
+                              '${_timeAgo(item.createdAt)} ago',
                               style: const TextStyle(
-                                  fontSize: 12, color: Colors.green),
+                                  fontSize: 10, color: Colors.grey),
                             ),
                           ),
                         ],
@@ -100,5 +108,12 @@ class LostItemsList extends StatelessWidget {
         );
       },
     );
+  }
+
+  String _timeAgo(DateTime date) {
+    final diff = DateTime.now().difference(date);
+    if (diff.inMinutes < 60) return '${diff.inMinutes} minutes';
+    if (diff.inHours < 24) return '${diff.inHours} hours';
+    return '${diff.inDays} days';
   }
 }
