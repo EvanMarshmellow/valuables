@@ -28,8 +28,7 @@ void main() {
       expect(foundItem.yCoord, -122.3117);
       expect(foundItem.itemDescription, 'Blue water bottle');
       expect(foundItem.itemType, 'Bottle');
-      expect(foundItem.securityQuestion, isNotNull);
-      expect(foundItem.securityQuestion!['question'], 'What brand?');
+      // securityQuestion property removed from model
       expect(foundItem.finder, 'John Doe');
       expect(foundItem.flag, 'active');
     });
@@ -42,7 +41,7 @@ void main() {
         yCoord: -122.3117,
         itemDescription: 'Red backpack',
         itemType: 'Backpack',
-        securityQuestion: {'question': 'Contents?', 'answer': 'Laptop'},
+        securityQuestions: [],
         dateFound: DateTime.parse('2026-02-10T14:00:00.000Z'),
         finder: 'Jane Smith',
         imageUrl: 'https://example.com/backpack.jpg',
@@ -58,7 +57,7 @@ void main() {
       expect(json['y_coord'], -122.3117);
       expect(json['item_description'], 'Red backpack');
       expect(json['item_type'], 'Backpack');
-      expect(json['security_question'], isNotNull);
+      // securityQuestion removed from model
       expect(json['finder'], 'Jane Smith');
     });
 
@@ -82,7 +81,6 @@ void main() {
       final foundItem = FoundItem.fromJson(json);
 
       // Assert
-      expect(foundItem.securityQuestion, isNull);
       expect(foundItem.itemDescription, 'Keys');
     });
 
