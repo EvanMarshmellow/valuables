@@ -66,7 +66,7 @@ class SupabaseService {
     }
     
     final response = await _client
-        .from('FoundItemPIN')
+        .from('found_item_pin')
         .select()
         .eq('user_id', currentUserId!)
         .order('created_at', ascending: false);
@@ -79,7 +79,7 @@ class SupabaseService {
   // Lost Item Methods
   Future<List<LostItem>> fetchLostItems() async {
     final response = await _client
-        .from('LostItemPIN')
+        .from('lost_item_pin')
         .select()
         .order('date_posted', ascending: false);
 
@@ -94,7 +94,7 @@ class SupabaseService {
     final itemData = item.toJson();
     itemData['user_id'] = currentUserId!;
     
-    await _client.from('LostItemPIN').insert(itemData);
+    await _client.from('lost_item_pin').insert(itemData);
   }
   
   Future<List<LostItem>> fetchMyLostItems() async {
@@ -103,7 +103,7 @@ class SupabaseService {
     }
     
     final response = await _client
-        .from('LostItemPIN')
+        .from('lost_item_pin')
         .select()
         .eq('user_id', currentUserId!)
         .order('date_posted', ascending: false);
