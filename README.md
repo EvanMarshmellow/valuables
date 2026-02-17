@@ -50,3 +50,7 @@ flutter doctor
 flutter run
 # - you can also directly run the app from VS Code by clicking "Run" then "Start Debugging" in the top navbar on your mac 
 
+# Running on a Device
+# - after entering the above command you will be asked where you want to run the app
+# - run it on either one of these options [1]: macOS (macos) or [2]: Chrome (chrome)
+# - these should exist on your machine by default and setting up an external simulator is not necessary to run and test our app 
