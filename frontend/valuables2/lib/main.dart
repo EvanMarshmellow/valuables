@@ -3,6 +3,8 @@ import 'package:valuables2/widgets/bottom_nav_bar.dart';
 // import 'screens/add_item/add_item_screen.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'screens/login/login_screen.dart';
+import 'services/supabase_service.dart';
 
 // this function establishes the connection with Supabase
 // it takes in the Supabase project URL and anonKey
@@ -28,13 +30,41 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final supabaseService = SupabaseService();
+
     return MaterialApp(
       title: 'Valuables App',
       theme: ThemeData(
         colorScheme: .fromSeed(seedColor: Colors.deepPurple),
       ),
       // home: const MyHomePage(title: 'Lost & Found Items Display'),
-      home: const BottomNav(),
+      //home: const BottomNav(),
+      home: StreamBuilder<AuthState>(
+        stream: supabaseService.authStateChanges,
+        builder: (context, snapshot) {
+          // Show loading while checking auth state
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            );
+          }
+          
+          // Check if user is logged in
+          final session = snapshot.hasData ? snapshot.data!.session : null;
+          
+          if (session != null) {
+            // User logged in - show main app with bottom nav
+            return const BottomNav();
+          } else {
+            // User not logged in - show login
+            return const LoginScreen();
+          }
+        },
+      ),
+      routes: {
+        '/login': (context) => const LoginScreen(),
+        '/home': (context) => const BottomNav(),
+      },
     );
   }
 }
@@ -59,7 +89,7 @@ class MyApp extends StatelessWidget {
 //   final supabase = Supabase.instance.client;
 //   Future<List<dynamic>> fetchItems() async {
 //     final response = await supabase
-//       .from('FoundItemPIN')
+//       .from('found_item_pin')
 //       .select()
 //       .catchError((e) { print("SUPABASE ERROR: $e");
 //     });
