@@ -42,7 +42,7 @@ cd frontend/valuables2
 flutter pub get
 
 # Check latest versions
-to make sure all your dependencies are upto date or if you are missing anything use:
+## to make sure all your dependencies are upto date or if you are missing anything use:
 flutter doctor  
 
 # Run the app
