@@ -3,7 +3,9 @@ import '../models/found_item.dart';
 import '../models/lost_item.dart';
 
 class SupabaseService {
-  final _client = Supabase.instance.client;
+  final SupabaseClient _client;
+
+  SupabaseService({SupabaseClient? client}) : _client = client ?? Supabase.instance.client;
 
   // Authentication Methods
   User? get currentUser => _client.auth.currentUser;
