@@ -26,7 +26,7 @@ Our living doc: https://docs.google.com/document/d/1iF8nfwGuj0K-hpLh1iN-1OKtf7ws
 - **Status Reports:** Weekly goals and progress report of the week
 - **frontend/valubales2:** Flutter app for the frontend
 
-## Getting Started
+## Installation and Testing Instructions
 
 ```bash
 # Install Flutter
