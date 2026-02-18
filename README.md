@@ -74,3 +74,6 @@ flutter test --coverage
 
 # View coverage results in frontend/valuables2/coverage/lcov.info
 ```
+
+## Functional Use Cases
+
