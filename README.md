@@ -64,9 +64,7 @@ flutter run
 # - the .env file containing the API keys for our project has not been pushed to our repo
 # - please reach out to us via Ed and we will share it
 # - the .env file should be placed inside a folder called "assets" which should be in the project root
-```
 
-```bash
 ## Testing
 # Run all tests
 flutter test
