@@ -58,4 +58,12 @@ flutter run
 # Running on a Device
 # - after entering the above command you will be asked where you want to run the app
 # - run it on either one of these options [1]: macOS (macos) or [2]: Chrome (chrome)
-# - these should exist on your machine by default and setting up an external simulator is not necessary to run and test our app 
+# - these should exist on your machine by default and setting up an external simulator is not necessary to run and test our app
+
+## API keys
+# - the .env file containing the API keys for our project has not been pushed to our repo
+# - please reach out to us via Ed and we will share it
+# - the .env file should be placed inside a folder called "assets" which should be in the project root
+
+## Running test
+flutter test
