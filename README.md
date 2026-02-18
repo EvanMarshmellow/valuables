@@ -44,7 +44,12 @@ flutter pub get
 
 # Check latest versions
 # - to make sure all your dependencies are upto date or if you are missing anything use:
-flutter doctor  
+flutter doctor
+
+# if android
+cd android
+./gradlew clean
+./gradle build
 
 # Run the app
 flutter run
