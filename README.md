@@ -76,4 +76,15 @@ flutter test --coverage
 ```
 
 ## Functional Use Cases
+So far, when users open our app they are able to login. However, they must use the test email and password provided.
+After logging in, users are able to "Add an Item" by going to the add page, filling in a description, and submitting it.
+The new item is successfully added to the database of the app and automatically displayed on the homepage 
+so users are able to browse through all the items which are currently found and need to be claimed
+and items which are lost and need to be found. So this use case ensures that the frontend of our app is connected to the backed
+such that users are able to successfully add items to the app and all users are able to view them. 
+
+The next use case we are working on is setting up the MAP UI so users are able to view the lost items and found items on a map
+where they will be pinned at the location lost/found. We are also working on setting up a profile page so users are able to create 
+an account with the desired email and password instead of the default test one. This will allow users to chat with each other so 
+they can communicate how to retrieve items.
 
