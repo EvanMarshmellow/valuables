@@ -104,11 +104,10 @@ CI builds are automatically triggered by:
 
 1. **Push to Main Branches**:
    - `main`
-   - `master`
-   - `develop`
+   - `curr_branch`
 
 2. **Pull Requests**:
-   - Any PR targeting `main`, `master`, or `develop`
+   - Any PR targeting `main`
    - Runs on every commit pushed to the PR
 
 3. **Manual Trigger**:
