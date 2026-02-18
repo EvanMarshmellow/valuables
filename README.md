@@ -53,6 +53,8 @@ cd android
 
 # Run the app
 flutter run
+```
+
 # - you can also directly run the app from VS Code by clicking "Run" then "Start Debugging" in the top navbar on your mac 
 
 # Running on a Device
@@ -65,5 +67,13 @@ flutter run
 # - please reach out to us via Ed and we will share it
 # - the .env file should be placed inside a folder called "assets" which should be in the project root
 
-## Running test
+```bash
+## Testing
+# Run all tests
 flutter test
+
+# Run tests with code coverage
+flutter test --coverage
+
+# View coverage results in frontend/valuables2/coverage/lcov.info
+```
