@@ -7,7 +7,7 @@ class SupabaseService {
 
   Future<List<FoundItem>> fetchFoundItems() async {
     final response = await _client
-        .from('FoundItemPIN')
+        .from('found_item_pin')
         .select()
         .order('created_at', ascending: false);
 
@@ -17,7 +17,7 @@ class SupabaseService {
   }
 
   Future<void> addFoundItem(FoundItem item) async {
-    await _client.from('FoundItemPIN').insert(item.toJson());
+    await _client.from('found_item_pin').insert(item.toJson());
   }
 
   Future<List<LostItem>> fetchLostItems() async {

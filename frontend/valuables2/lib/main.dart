@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'screens/add_item/add_item_screen.dart';
+import 'widgets/bottom_nav_bar.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
@@ -26,7 +26,7 @@ class MyApp extends StatelessWidget {
         colorScheme: .fromSeed(seedColor: Colors.deepPurple),
       ),
       // home: const MyHomePage(title: 'Lost & Found Items Display'),
-      home: const AddItemScreen(),
+      home: const BottomNav(),
     );
   }
 }

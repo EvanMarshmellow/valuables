@@ -4,7 +4,7 @@ class FoundItem {
   final double yCoord;
   final String itemDescription;
   final String itemType;
-  final List<dynamic> securityQuestions;
+  final dynamic securityQuestions;
   final DateTime dateFound;
   final String finder;
   final String imageUrl;
@@ -27,17 +27,17 @@ class FoundItem {
 
   factory FoundItem.fromJson(Map<String, dynamic> json) {
     return FoundItem(
-      id: json['id'],
-      xCoord: (json['x_coord'] as num).toDouble(),
-      yCoord: (json['y_coord'] as num).toDouble(),
-      itemDescription: json['item_description'],
-      itemType: json['item_type'],
-      securityQuestions: json['security_questions'] ?? [],      
-      dateFound: DateTime.parse(json['date_found']),
-      finder: json['finder'],
+      id: json['id'] ?? '',
+      xCoord: (json['x_coord'] as num?)?.toDouble() ?? 0.0,
+      yCoord: (json['y_coord'] as num?)?.toDouble() ?? 0.0,
+      itemDescription: json['item_description'] ?? '',
+      itemType: json['item_type'] ?? '',
+      securityQuestions: json['security_questions'] ?? {},
+      dateFound: DateTime.parse(json['date_found'] ?? '1970-01-01'),
+      finder: json['finder'] ?? '',
       imageUrl: json['image_url'] ?? '',
-      createdAt: DateTime.parse(json['created_at']),
-      flag: json['flag'],
+      createdAt: DateTime.parse(json['created_at'] ?? '1970-01-01'),
+      flag: json['flag'] ?? '',
     );
   }
 
