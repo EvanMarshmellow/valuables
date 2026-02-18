@@ -29,6 +29,10 @@ Our living doc: https://docs.google.com/document/d/1iF8nfwGuj0K-hpLh1iN-1OKtf7ws
 ## Getting Started
 
 ```bash
+# Install Flutter
+# - visit this link and follow the steps under "Install and set up Flutter":
+https://docs.flutter.dev/install/quick
+
 # Clone the repository
 git clone https://github.com/evanm05-UW/UW_Valuables2.git
 
@@ -38,13 +42,33 @@ cd frontend/valuables2
 # Install dependencies
 flutter pub get
 
+# Check latest versions
+# - to make sure all your dependencies are upto date or if you are missing anything use:
+flutter doctor
+
+# if android
+cd android
+./gradlew clean
+./gradle build
+
 # Run the app
 flutter run
 ```
 
-## Testing
+# - you can also directly run the app from VS Code by clicking "Run" then "Start Debugging" in the top navbar on your mac 
+
+# Running on a Device
+# - after entering the above command you will be asked where you want to run the app
+# - run it on either one of these options [1]: macOS (macos) or [2]: Chrome (chrome)
+# - these should exist on your machine by default and setting up an external simulator is not necessary to run and test our app
+
+## API keys
+# - the .env file containing the API keys for our project has not been pushed to our repo
+# - please reach out to us via Ed and we will share it
+# - the .env file should be placed inside a folder called "assets" which should be in the project root
 
 ```bash
+## Testing
 # Run all tests
 flutter test
 
