@@ -40,3 +40,16 @@ flutter pub get
 
 # Run the app
 flutter run
+```
+
+## Testing
+
+```bash
+# Run all tests
+flutter test
+
+# Run tests with code coverage
+flutter test --coverage
+
+# View coverage results in frontend/valuables2/coverage/lcov.info
+```
