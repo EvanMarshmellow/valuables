@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:valuables2/services/supabase_service.dart';
+import '../signup/signup_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -46,6 +47,45 @@ class _LoginScreenState extends State<LoginScreen> {
     } finally {
       if (mounted) {
         setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  Future<void> _handleForgotPassword() async {
+    final email = _emailController.text.trim();
+    
+    if (email.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter your email first')),
+      );
+      return;
+    }
+
+    try {
+      await _supabaseService.resetPassword(email);
+      
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Password reset email sent to $email'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        String message = 'Failed to send reset email';
+        
+        if (error.toString().contains('rate_limit')) {
+          message = 'Too many requests. Please try again later.';
+        }
+        
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(message),
+            backgroundColor: Colors.red,
+          ),
+        );
       }
     }
   }
@@ -111,7 +151,17 @@ class _LoginScreenState extends State<LoginScreen> {
                 enabled: !_isLoading,
                 onSubmitted: (_) => _handleLogin(),
               ),
-              const SizedBox(height: 24),
+
+              // Forgot Password Link - moved here
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: _isLoading ? null : _handleForgotPassword,
+                  child: const Text('Forgot Password?'),
+                ),
+              ),
+
+              const SizedBox(height: 16),
               
               // Error message
               if (_errorMessage != null)
@@ -141,7 +191,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       : const Text('Sign In', style: TextStyle(fontSize: 16)),
                 ),
               ),
-              
+
               const SizedBox(height: 16),
               
               // Temporary note for development
@@ -149,6 +199,18 @@ class _LoginScreenState extends State<LoginScreen> {
                 'Test account: test@uw.edu / password123',
                 style: TextStyle(fontSize: 12, color: Colors.grey),
                 textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+
+              // Sign Up button
+              TextButton(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => const SignupScreen()),
+                  );
+                },
+                child: const Text("Don't have an account? Sign Up"),
               ),
             ],
           ),
