@@ -5,7 +5,7 @@ import '../models/lost_item.dart';
 class SupabaseService {
   final SupabaseClient _client;
 
-  SupabaseService({SupabaseClient? client})
+  SupabaseService({SupabaseClient? client}) 
       : _client = client ?? Supabase.instance.client;
 
   // Authentication Methods
