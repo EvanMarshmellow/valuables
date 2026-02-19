@@ -291,6 +291,7 @@ class _AddItemFormState extends State<AddItemForm> {
         'security_questions': {},
         'user_id': userId,
         'flag': 'foundItem',
+        // ignore: use_null_aware_elements
         if (imageUrl != null) 'image_url': imageUrl,
       });
 
