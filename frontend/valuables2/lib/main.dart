@@ -61,9 +61,11 @@ class _MyHomePageState extends State<MyHomePage> {
     final response = await supabase
       .from('FoundItemPIN')
       .select()
-      .catchError((e) { print("SUPABASE ERROR: $e");
-    });
-    print("SUPABASE RESPONSE: $response");
+      .catchError((e) {
+        debugPrint("SUPABASE ERROR: $e");
+        return <Map<String, dynamic>>[];
+      });
+    debugPrint("SUPABASE RESPONSE: $response");
     return response;
   }
 
