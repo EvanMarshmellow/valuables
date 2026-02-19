@@ -1,16 +1,35 @@
 name: Flutter CI
 
+# Triggers:
+# - Automatically on push to main/master/develop branches
+# - Automatically on pull requests to main/master/develop
+# - Manually via GitHub Actions tab (workflow_dispatch)
+#   To run manually: Actions → Flutter CI → Run workflow → Select options
+
 on:
   push:
     branches: [ main, master, develop ]
   pull_request:
     branches: [ main, master, develop ]
   workflow_dispatch:
+    inputs:
+      run_tests:
+        description: 'Run tests'
+        required: false
+        default: 'true'
+        type: boolean
+      run_build:
+        description: 'Build Android APK'
+        required: false
+        default: 'true'
+        type: boolean
 
 jobs:
   test:
     name: Run Flutter Tests
     runs-on: ubuntu-latest
+    # Run when: auto-triggered OR manually triggered with run_tests=true
+    if: github.event_name != 'workflow_dispatch' || inputs.run_tests == true
     
     steps:
       - name: Checkout repository
@@ -47,6 +66,12 @@ jobs:
   build-android:
     name: Build Android APK
     runs-on: ubuntu-latest
+    # Run when: auto-triggered OR manually triggered with run_build=true
+    # Note: If both test and build are enabled, build runs after test succeeds
+    if: |
+      always() &&
+      (github.event_name != 'workflow_dispatch' || inputs.run_build == true) &&
+      (needs.test.result == 'success' || needs.test.result == 'skipped')
     needs: test
     
     steps:
