@@ -6,13 +6,23 @@
 
 ---
 
-**Framework**: Flutter's built-in testing framework (flutter_test + Dart test package)
+**Framework**: Flutter's built-in testing framework
+
+**Test Types**:
+- **Unit & Widget Tests**: `flutter_test` package (what we're currently using)
+  - Tests individual functions, classes, and widgets in isolation
+  - Fast execution, no device/emulator required
+  - Ideal for testing business logic and UI components
+- **End-to-End/Integration Tests**: `integration_test` package (planned future enhancement)
+  - Tests complete user flows on real devices/emulators
+  - Slower execution, requires running app
+  - For testing full app interactions
 
 **Why Flutter's testing framework?**
 - Native integration with Flutter SDK (zero setup)
-- Comprehensive coverage (unit, widget, integration tests)
+- Comprehensive coverage for all test types
 - Excellent documentation and community support
-- Fast execution without emulators
+- Fast execution for unit/widget tests
 - Full IDE support in VS Code and Android Studio
 - Industry standard for Flutter apps
 - Completely free and open-source
