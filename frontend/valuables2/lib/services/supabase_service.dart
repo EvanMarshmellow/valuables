@@ -3,7 +3,10 @@ import '../models/found_item.dart';
 import '../models/lost_item.dart';
 
 class SupabaseService {
-  final _client = Supabase.instance.client;
+  final SupabaseClient _client;
+
+  SupabaseService({SupabaseClient? client}) 
+      : _client = client ?? Supabase.instance.client;
 
   // Authentication Methods
   User? get currentUser => _client.auth.currentUser;
@@ -66,7 +69,7 @@ class SupabaseService {
     }
     
     final response = await _client
-        .from('found_item_pin')
+        .from('FoundItemPIN')
         .select()
         .eq('user_id', currentUserId!)
         .order('created_at', ascending: false);
@@ -79,7 +82,7 @@ class SupabaseService {
   // Lost Item Methods
   Future<List<LostItem>> fetchLostItems() async {
     final response = await _client
-        .from('lost_item_pin')
+        .from('LostItemPIN')
         .select()
         .order('date_posted', ascending: false);
 
@@ -94,7 +97,7 @@ class SupabaseService {
     final itemData = item.toJson();
     itemData['user_id'] = currentUserId!;
     
-    await _client.from('lost_item_pin').insert(itemData);
+    await _client.from('LostItemPIN').insert(itemData);
   }
   
   Future<List<LostItem>> fetchMyLostItems() async {
@@ -103,7 +106,7 @@ class SupabaseService {
     }
     
     final response = await _client
-        .from('lost_item_pin')
+        .from('LostItemPIN')
         .select()
         .eq('user_id', currentUserId!)
         .order('date_posted', ascending: false);

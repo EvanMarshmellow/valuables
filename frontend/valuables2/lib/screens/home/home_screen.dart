@@ -43,7 +43,7 @@ class HomeScreen extends StatelessWidget {
 
 //   Future<List<dynamic>> fetchItems() async {
 //     final response = await supabase
-//         .from('found_item_pin')
+//         .from('FoundItemPIN')
 //         .select()
 //         .catchError((e) {
 //       print("SUPABASE ERROR: $e");

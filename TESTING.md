@@ -1,73 +1,5 @@
 # Valuables2 - Testing and CI Documentation
 
-## Testing Plan
-
-### Test-Automation Infrastructure
-
-This project uses **Flutter's built-in testing framework**, which includes:
-- **flutter_test**: The core testing package that comes with Flutter SDK
-- **Dart test package**: Underlying test framework for writing and running tests
-- **Widget testing utilities**: Tools for testing UI components
-- **Unit testing support**: For testing business logic and models
-
-### Justification for Test-Automation Infrastructure
-
-We chose **Flutter's built-in testing framework** for the following reasons:
-
-1. **Native Integration**: Comes pre-installed with Flutter SDK, requiring zero additional setup
-2. **Comprehensive Coverage**: Supports unit tests, widget tests, and integration tests all in one framework
-3. **Excellent Documentation**: Flutter provides extensive documentation and examples for testing
-4. **Fast Execution**: Tests run quickly without needing external dependencies or emulators
-5. **IDE Support**: Full support in VS Code and Android Studio with test runners and debugging
-6. **Community Standard**: Industry standard for Flutter applications, making it easy for new developers to contribute
-7. **No Additional Cost**: Completely free and open-source
-
-**Alternatives Considered:**
-- **Mockito**: While useful for complex mocking, our current test needs are met by Flutter's built-in capabilities
-- **Integration_test package**: Will be added later for full end-to-end testing as the app grows
-- **Third-party frameworks**: Unnecessary given Flutter's comprehensive native testing support
-
----
-
-## Current Test Suite
-
-Our test suite includes **5 different test files** covering multiple aspects of the application:
-
-### 1. **Model Tests - FoundItem** (`test/models/found_item_test.dart`)
-Tests the `FoundItem` model class:
-- JSON parsing from backend responses
-- JSON serialization for API requests
-- Handling of null values (security questions)
-- Data reversibility (parse → serialize → parse)
-
-### 2. **Model Tests - LostItem** (`test/models/lost_item_test.dart`)
-Tests the `LostItem` model class:
-- JSON parsing with various data types
-- Correct handling of numeric bounty values (int to double conversion)
-- Completeness of serialized JSON
-- Null security question handling
-
-### 3. **Service Tests - SupabaseService** (`test/services/supabase_service_test.dart`)
-Tests the Supabase backend integration:
-- Service instantiation
-- Method signatures and return types
-- Proper async/await Future handling
-
-### 4. **Widget Tests - MyApp** (`test/widgets/my_app_test.dart`)
-Tests the main application widgets:
-- MaterialApp initialization
-- Theme configuration
-- HomePage structure (AppBar, Scaffold)
-- UI element presence and text content
-
-### 5. **Validation Tests** (`test/utils/validation_test.dart`)
-Tests data validation logic:
-- Geographic coordinate validation (latitude/longitude ranges)
-- Bounty amount validation (non-negative values)
-- String validation (empty, whitespace, valid descriptions)
-
-**Total Test Count**: 25+ individual test cases across 5 test files
-
 ---
 
 ## How to Add a New Test
@@ -133,31 +65,6 @@ flutter test --watch
 
 ---
 
-## Continuous Integration (CI)
-
-### CI Service: GitHub Actions
-
-We use **GitHub Actions** as our CI service. It is configured via `.github/workflows/flutter_ci.yml`.
-
-### Justification for GitHub Actions
-
-We selected **GitHub Actions** for the following reasons:
-
-1. **Native GitHub Integration**: Seamlessly integrated with our repository, no external account setup needed
-2. **Free for Public Repos**: Generous free tier with 2,000 minutes/month for private repos
-3. **Zero Configuration**: Works immediately after adding workflow file
-4. **Fast Execution**: Hosted runners are fast and reliable
-5. **Extensive Marketplace**: Large ecosystem of pre-built actions for Flutter
-6. **Built-in Artifact Storage**: Can store test results, coverage reports, and APK builds
-7. **Matrix Testing**: Easy to test across multiple Flutter versions or platforms
-8. **Transparent Logs**: Detailed logs visible directly in GitHub UI
-
-**Alternatives Considered:**
-- **Travis CI**: Requires separate account, less generous free tier
-- **CircleCI**: More complex configuration, steeper learning curve
-- **Azure Pipelines**: Overkill for our project size, Microsoft-specific
-- **Jenkins**: Requires self-hosting and significant maintenance
-
 ### Link Between CI Service and Repository
 
 **Setup Process:**
@@ -168,7 +75,7 @@ We selected **GitHub Actions** for the following reasons:
 
 **Configuration Details:**
 - **Workflow File**: `.github/workflows/flutter_ci.yml`
-- **Flutter Version**: 3.10.8 (stable channel)
+- **Flutter Version**: 3.41.0
 - **Runner OS**: ubuntu-latest
 - **Working Directory**: `frontend/valuables2`
 
@@ -197,11 +104,10 @@ CI builds are automatically triggered by:
 
 1. **Push to Main Branches**:
    - `main`
-   - `master`
-   - `develop`
+   - `curr_branch`
 
 2. **Pull Requests**:
-   - Any PR targeting `main`, `master`, or `develop`
+   - Any PR targeting `main`
    - Runs on every commit pushed to the PR
 
 3. **Manual Trigger**:
@@ -230,7 +136,7 @@ on:
 ## Running Tests Locally
 
 ### Prerequisites
-- Flutter SDK 3.10.8 or higher
+- Flutter SDK 3.41.0 or higher
 - All dependencies installed (`flutter pub get`)
 
 ### Commands
@@ -254,8 +160,6 @@ flutter test --coverage
 # Run tests in verbose mode
 flutter test --verbose
 
-# Watch mode (runs tests on file changes)
-flutter test --watch
 ```
 
 ### Viewing Coverage Reports
@@ -303,9 +207,9 @@ Planned additions as the project grows:
 
 1. **Integration Tests**: Full user flow testing with `integration_test` package
 2. **Golden Tests**: Screenshot comparison testing for UI consistency
-3. **Mock Backend**: Using `mockito` or `http_mock_adapter` for isolated service testing
+3. **Mock Backend**: Using mock data from the backend to see if we can fetch
 4. **Performance Tests**: Measuring widget rebuild performance
-5. **Accessibility Tests**: Ensuring app meets accessibility standards
+5. **ML Categorization**: Ensuring ML categorization correctly categorizes a pin
 
 ---
 
@@ -313,21 +217,20 @@ Planned additions as the project grows:
 
 When contributing code:
 
-1. ✅ Write tests for new features
-2. ✅ Ensure all tests pass locally before pushing
-3. ✅ Maintain >80% code coverage
-4. ✅ Follow existing test patterns and structure
-5. ✅ Wait for CI to pass before requesting code review
+1.  Write tests for new features
+2. Ensure all tests pass locally before pushing
+3. Maintain code coverage
+4. Follow existing test patterns and structure
 
 ---
 
 ## Questions or Issues?
 
 - **Test failures locally?** Run `flutter clean`, then `flutter pub get`, then rerun tests
-- **CI failing but local tests pass?** Check Flutter version matches CI (3.10.8)
-- **Need help writing tests?** Review existing test files for patterns and examples
+- **CI failing but local tests pass?** Check Flutter version matches CI
+- **writing tests?** Review existing test files for patterns and examples
 
 ---
 
-**Last Updated**: February 10, 2026
+**Last Updated**: February 18, 2026
 **Project**: UW Valuables2 - CSE 403 Winter 2026
