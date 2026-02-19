@@ -15,7 +15,7 @@ class HomeScreen extends StatelessWidget {
       body: SingleChildScrollView(
         child: Column(
           children: const [
-            FoundItemsList(),
+            // FoundItemsList(),
             SizedBox(height: 16),
             LostItemsList(),
           ],

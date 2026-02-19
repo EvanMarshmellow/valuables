@@ -33,23 +33,51 @@ class LostItem {
     required this.flag,
   });
 
+  // factory LostItem.fromJson(Map<String, dynamic> json) {
+  //   return LostItem(
+  //     id: json['id'],
+  //     userId: json['user_id'],
+  //     xCoord: (json['x_coord'] as num).toDouble(),
+  //     yCoord: (json['y_coord'] as num).toDouble(),
+  //     itemDescription: json['item_description'],
+  //     itemType: json['item_type'],
+  //     securityQuestions: json['security_questions'] ?? [],
+  //     dateLost: DateTime.parse(json['date_lost']),
+  //     datePosted: DateTime.parse(json['date_posted']),
+  //     imageUrl: json['image_url'],
+  //     possibleRange: json['possible_range']?.toString(),
+  //     hasBounty: json['has_bounty'],
+  //     bounty: json['bounty'] != null ? (json['bounty'] as num).toDouble() : null,
+  //     createdAt: DateTime.parse(json['created_at']),
+  //     flag: json['flag'],
+  //   );
+  // }
+
   factory LostItem.fromJson(Map<String, dynamic> json) {
+    print(json); // Debug: log the raw JSON to identify nulls
+
     return LostItem(
-      id: json['id'],
-      userId: json['user_id'],
-      xCoord: (json['x_coord'] as num).toDouble(),
-      yCoord: (json['y_coord'] as num).toDouble(),
-      itemDescription: json['item_description'],
-      itemType: json['item_type'],
+      id: json['id'] ?? '',
+      userId: json['user_id'] ?? '',
+      xCoord: (json['x_coord'] as num?)?.toDouble() ?? 0.0,
+      yCoord: (json['y_coord'] as num?)?.toDouble() ?? 0.0,
+      itemDescription: json['item_description'] ?? '',
+      itemType: json['item_type'] ?? '',
       securityQuestions: json['security_questions'] ?? [],
-      dateLost: DateTime.parse(json['date_lost']),
-      datePosted: DateTime.parse(json['date_posted']),
-      imageUrl: json['image_url'],
+      dateLost: json['date_lost'] != null
+          ? DateTime.parse(json['date_lost'])
+          : DateTime.now(),
+      datePosted: json['date_posted'] != null
+          ? DateTime.parse(json['date_posted'])
+          : DateTime.now(),
+      imageUrl: json['image_url']?.toString(),
       possibleRange: json['possible_range']?.toString(),
-      hasBounty: json['has_bounty'],
-      bounty: json['bounty'] != null ? (json['bounty'] as num).toDouble() : null,
-      createdAt: DateTime.parse(json['created_at']),
-      flag: json['flag'],
+      hasBounty: json['has_bounty'] ?? false,
+      bounty: json['bounty'] != null ? (json['bounty'] as num).toDouble() : 0.0,
+      createdAt: json['created_at'] != null
+          ? DateTime.parse(json['created_at'])
+          : DateTime.now(),
+      flag: json['flag'] ?? '',
     );
   }
 
