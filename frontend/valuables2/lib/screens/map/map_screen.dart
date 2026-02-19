@@ -35,7 +35,10 @@ class _ValuablesMapScreenState extends State<MapScreen> {
       for (var item in response) {
         loaded.add(
           Marker(
-            point: LatLng(item['x_coord'], item['y_coord']),
+            point: LatLng(
+              (item['x_coord'] as num).toDouble(),
+              (item['y_coord'] as num).toDouble(),
+            ),
             width: 40,
             height: 40,
             child: const Icon(Icons.location_pin, color: Colors.red, size: 40),
@@ -171,9 +174,12 @@ class _ValuablesMapScreenState extends State<MapScreen> {
           Expanded(
             child: FlutterMap(
               mapController: _mapController,
-              options: MapOptions(
-                initialCenter: seattleCenter, // Centered on Seattle
+              options: const MapOptions(
+                initialCenter: seattleCenter,
                 initialZoom: 12,
+                interactionOptions: InteractionOptions(
+                  flags: InteractiveFlag.all,
+                ),
               ),
               children: [
                 TileLayer(
