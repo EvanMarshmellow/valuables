@@ -1,5 +1,6 @@
 class LostItem {
   final String id;
+  final String userId;
   final double xCoord;
   final double yCoord;
   final String itemDescription;
@@ -7,7 +8,6 @@ class LostItem {
   final List<dynamic> securityQuestions;
   final DateTime dateLost;
   final DateTime datePosted;
-  final String itemOwner;
   final String? imageUrl;
   final String? possibleRange;
   final bool? hasBounty;
@@ -17,6 +17,7 @@ class LostItem {
 
   LostItem({
     required this.id,
+    required this.userId,
     required this.xCoord,
     required this.yCoord,
     required this.itemDescription,
@@ -24,7 +25,6 @@ class LostItem {
     required this.securityQuestions,
     required this.dateLost,
     required this.datePosted,
-    required this.itemOwner,
     this.imageUrl,
     this.possibleRange,
     this.hasBounty,
@@ -36,6 +36,7 @@ class LostItem {
   factory LostItem.fromJson(Map<String, dynamic> json) {
     return LostItem(
       id: json['id'],
+      userId: json['user_id'],
       xCoord: (json['x_coord'] as num).toDouble(),
       yCoord: (json['y_coord'] as num).toDouble(),
       itemDescription: json['item_description'],
@@ -43,7 +44,6 @@ class LostItem {
       securityQuestions: json['security_questions'] ?? [],
       dateLost: DateTime.parse(json['date_lost']),
       datePosted: DateTime.parse(json['date_posted']),
-      itemOwner: json['item_owner'],
       imageUrl: json['image_url'],
       possibleRange: json['possible_range']?.toString(),
       hasBounty: json['has_bounty'],
@@ -55,6 +55,7 @@ class LostItem {
 
   Map<String, dynamic> toJson() {
     return {
+      'user_id': userId,
       'x_coord': xCoord,
       'y_coord': yCoord,
       'item_description': itemDescription,
@@ -62,7 +63,6 @@ class LostItem {
       'security_questions': securityQuestions,
       'date_lost': dateLost.toIso8601String().split('T')[0],
       'date_posted': datePosted.toIso8601String().split('T')[0],
-      'item_owner': itemOwner,
       'image_url': imageUrl,
       'possible_range': possibleRange,
       'has_bounty': hasBounty,

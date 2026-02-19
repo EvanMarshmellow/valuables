@@ -1,136 +1,240 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
-import '../../services/supabase_service.dart';
-import '../../models/found_item.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:http/http.dart' as http;
 
 class MapScreen extends StatefulWidget {
   const MapScreen({super.key});
 
   @override
-  State<MapScreen> createState() => _MapScreenState();
+  State<MapScreen> createState() => _ValuablesMapScreenState();
 }
 
-class _MapScreenState extends State<MapScreen> {
-  final SupabaseService _supabaseService = SupabaseService();
-  List<Marker> _markers = [];
-  bool _isLoading = true;
-  String? _errorMessage;
+class _ValuablesMapScreenState extends State<MapScreen> {
+  final MapController _mapController = MapController();
+  List<Marker> markers = [];
+  LatLng? userLocation;
+  final TextEditingController searchController = TextEditingController();
 
-  // Default center: University of Washington campus
-  static const LatLng _defaultCenter = LatLng(47.6553, -122.3035);
+  // Seattle coordinates
+  static const LatLng seattleCenter = LatLng(47.6062, -122.3321);
 
-  @override
-  void initState() {
-    super.initState();
-    _loadItems();
-  }
-
-  Future<void> _loadItems() async {
+  // ------------------------------
+  // 1. LOAD MARKERS FROM SUPABASE
+  // ------------------------------
+  Future<void> loadMarkers() async {
     try {
-      final foundItems = await _supabaseService.fetchFoundItems();
-      final markers = <Marker>[];
+      final response =
+      await Supabase.instance.client.from('lost_item_pin').select();
 
-      for (final item in foundItems) {
-        if (item.xCoord == 0.0 && item.yCoord == 0.0) continue;
+      List<Marker> loaded = [];
 
-        markers.add(
+      for (var item in response) {
+        loaded.add(
           Marker(
-            point: LatLng(item.xCoord, item.yCoord),
+            point: LatLng(
+              (item['x_coord'] as num).toDouble(),
+              (item['y_coord'] as num).toDouble(),
+            ),
             width: 40,
             height: 40,
-            child: GestureDetector(
-              onTap: () => _showItemInfo(item),
-              child: const Icon(Icons.location_pin, color: Colors.red, size: 40),
-            ),
+            child: const Icon(Icons.location_pin, color: Colors.red, size: 40),
           ),
         );
       }
 
       if (mounted) {
-        setState(() {
-          _markers = markers;
-          _isLoading = false;
-        });
+        setState(() => markers = loaded);
       }
     } catch (e) {
       if (mounted) {
-        setState(() {
-          _errorMessage = 'Failed to load items: $e';
-          _isLoading = false;
-        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error loading markers: $e')),
+        );
       }
     }
   }
 
-  void _showItemInfo(FoundItem item) {
-    showModalBottomSheet(
-      context: context,
-      builder: (context) => Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(item.itemType, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
-            Text(item.itemDescription),
-            const SizedBox(height: 8),
-            Text('Found: ${item.dateFound.month}/${item.dateFound.day}/${item.dateFound.year}',
-                style: const TextStyle(color: Colors.grey)),
-          ],
-        ),
-      ),
-    );
+  // ------------------------------
+  // 2. LOCATION TRACKING
+  // ------------------------------
+  Future<void> getLocation() async {
+    bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (!serviceEnabled) return;
+
+    LocationPermission permission = await Geolocator.requestPermission();
+    if (permission == LocationPermission.denied ||
+        permission == LocationPermission.deniedForever) {
+      return;
+    }
+
+    try {
+      Position pos = await Geolocator.getCurrentPosition();
+      if (mounted) {
+        setState(() {
+          userLocation = LatLng(pos.latitude, pos.longitude);
+        });
+        _mapController.move(userLocation!, 15);
+      }
+    } catch (e) {
+      debugPrint('Error getting location: $e');
+    }
+  }
+
+  // ------------------------------
+  // 3. SEARCH USING NOMINATIM
+  // ------------------------------
+  Future<void> searchPlace(String query) async {
+    if (query.trim().isEmpty) return;
+
+    // Fixed: Removed space before $query
+    final url =
+        "https://nominatim.openstreetmap.org/search?q=${Uri.encodeComponent(query)}&format=json&limit=1";
+
+    try {
+      final res = await http.get(
+        Uri.parse(url),
+        headers: {
+          'User-Agent': 'ValuablesApp/1.0',
+        },
+      );
+
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body);
+        if (data.isNotEmpty) {
+          double lat = double.parse(data[0]['lat']);
+          double lon = double.parse(data[0]['lon']);
+          _mapController.move(LatLng(lat, lon), 15);
+        } else {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Place not found')),
+            );
+          }
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Search error: $e')),
+        );
+      }
+    }
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Map')),
-      body: _buildBody(),
-    );
+  void initState() {
+    super.initState();
+    loadMarkers();
+    getLocation();
   }
 
-  Widget _buildBody() {
-    if (_isLoading) {
-      return const Center(child: CircularProgressIndicator());
-    }
+  @override
+  void dispose() {
+    searchController.dispose();
+    _mapController.dispose();
+    super.dispose();
+  }
 
-    if (_errorMessage != null) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(_errorMessage!, style: const TextStyle(color: Colors.red)),
-            const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: () {
-                setState(() {
-                  _isLoading = true;
-                  _errorMessage = null;
-                });
-                _loadItems();
-              },
-              child: const Text('Retry'),
+  // ------------------------------
+  // UI
+  // ------------------------------
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text("Valuables Map")),
+      body: Column(
+        children: [
+          // SEARCH BAR
+          Padding(
+            padding: const EdgeInsets.all(8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: searchController,
+                    decoration: const InputDecoration(
+                      hintText: "Search place",
+                      border: OutlineInputBorder(),
+                    ),
+                    onSubmitted: (value) => searchPlace(value),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.search),
+                  onPressed: () => searchPlace(searchController.text),
+                )
+              ],
             ),
-          ],
-        ),
-      );
-    }
+          ),
 
-    return FlutterMap(
-      options: MapOptions(
-        initialCenter: _defaultCenter,
-        initialZoom: 15.0,
+          Expanded(
+            child: FlutterMap(
+              mapController: _mapController,
+              options: const MapOptions(
+                initialCenter: seattleCenter,
+                initialZoom: 12,
+                interactionOptions: InteractionOptions(
+                  flags: InteractiveFlag.all,
+                ),
+              ),
+              children: [
+                TileLayer(
+                  // Fixed: Removed space in URL template
+                  urlTemplate:
+                  "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+                  userAgentPackageName: 'com.example.valuables2',
+                ),
+
+                MarkerLayer(markers: markers),
+
+                if (userLocation != null)
+                  MarkerLayer(
+                    markers: [
+                      Marker(
+                        point: userLocation!,
+                        width: 40,
+                        height: 40,
+                        child: const Icon(Icons.my_location,
+                            color: Colors.blue, size: 35),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ],
       ),
-      children: [
-        TileLayer(
-          urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-          userAgentPackageName: 'com.example.valuables2',
-        ),
-        MarkerLayer(markers: _markers),
-      ],
+
+      // BUTTONS
+      floatingActionButton: Column(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          FloatingActionButton(
+            heroTag: "loc",
+            onPressed: getLocation,
+            tooltip: "My Location",
+            child: const Icon(Icons.my_location),
+          ),
+          const SizedBox(height: 10),
+          FloatingActionButton(
+            heroTag: "reload",
+            onPressed: loadMarkers,
+            tooltip: "Reload Markers",
+            child: const Icon(Icons.refresh),
+          ),
+          const SizedBox(height: 10),
+          FloatingActionButton(
+            heroTag: "clear",
+            onPressed: () => setState(() => markers.clear()),
+            tooltip: "Clear Markers",
+            child: const Icon(Icons.delete),
+          ),
+        ],
+      ),
     );
   }
 }

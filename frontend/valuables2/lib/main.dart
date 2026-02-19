@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
-import 'widgets/bottom_nav_bar.dart';
+import 'package:valuables2/widgets/bottom_nav_bar.dart';
+// import 'screens/add_item/add_item_screen.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
+// this function establishes the connection with Supabase
+// it takes in the Supabase project URL and anonKey
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await dotenv.load();
+  await dotenv.load(fileName: ".env");
 
   await Supabase.initialize(
     url: dotenv.env['SUPABASE_URL']!,
@@ -15,6 +18,11 @@ void main() async {
   runApp(const MyApp());
 }
 
+// This is the main widget of the app; it initilaizes it
+//
+// The "home" displays the navbar
+// Each page of the app can be accessed
+// by clicking the icons in the navabr
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 

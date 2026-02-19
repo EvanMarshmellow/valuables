@@ -5,10 +5,70 @@ import '../models/lost_item.dart';
 class SupabaseService {
   final _client = Supabase.instance.client;
 
-  Future<List<FoundItem>> fetchFoundItems() async {
+  // Authentication Methods
+  User? get currentUser => _client.auth.currentUser;
+  bool get isLoggedIn => currentUser != null;
+  String? get currentUserId => currentUser?.id;
+  Stream<AuthState> get authStateChanges => _client.auth.onAuthStateChange;
+
+  Future<AuthResponse> signUp({
+    required String email,
+    required String password,
+  }) async {
+    return await _client.auth.signUp(
+      email: email, 
+      password: password);
+  }
+
+  Future<AuthResponse> signIn({
+    required String email,
+    required String password,
+  }) async {
+    return await _client.auth.signInWithPassword(
+      email: email, 
+      password: password);
+  }
+
+  Future<void> signOut() async {
+    await _client.auth.signOut();
+  }
+
+  Future<void> resetPassword(String email) async {
+    await _client.auth.resetPasswordForEmail(email);
+  }
+
+  // Found Item Methods
+  Future<List<FoundItem>> fetchFoundItems({int limit = 10}) async {
     final response = await _client
         .from('found_item_pin')
         .select()
+        .order('created_at', ascending: false);
+
+    return (response as List)
+        .map((json) => FoundItem.fromJson(json))
+        .toList();
+  }
+
+  Future<void> addFoundItem(FoundItem item) async {
+    if (!isLoggedIn) {
+      throw Exception('User must be logged in to add a found item.');
+    }
+
+    final itemData = item.toJson();
+    itemData['user_id'] = currentUserId;
+
+    await _client.from('found_item_pin').insert(itemData);
+  }
+
+  Future<List<FoundItem>> fetchMyFoundItems() async {
+    if (!isLoggedIn) {
+      return [];
+    }
+    
+    final response = await _client
+        .from('FoundItemPIN')
+        .select()
+        .eq('user_id', currentUserId!)
         .order('created_at', ascending: false);
 
     return (response as List)
@@ -16,10 +76,7 @@ class SupabaseService {
         .toList();
   }
 
-  Future<void> addFoundItem(FoundItem item) async {
-    await _client.from('found_item_pin').insert(item.toJson());
-  }
-
+  // Lost Item Methods
   Future<List<LostItem>> fetchLostItems() async {
     final response = await _client
         .from('LostItemPIN')
@@ -30,7 +87,27 @@ class SupabaseService {
   }
 
   Future<void> addLostItem(LostItem item) async {
-    await _client.from('LostItemPIN').insert(item.toJson());
+    if (!isLoggedIn) {
+      throw Exception('Must be logged in to add lost items');
+    }
+    
+    final itemData = item.toJson();
+    itemData['user_id'] = currentUserId!;
+    
+    await _client.from('LostItemPIN').insert(itemData);
   }
+  
+  Future<List<LostItem>> fetchMyLostItems() async {
+    if (!isLoggedIn) {
+      return [];
+    }
+    
+    final response = await _client
+        .from('LostItemPIN')
+        .select()
+        .eq('user_id', currentUserId!)
+        .order('date_posted', ascending: false);
 
+    return (response as List).map((item) => LostItem.fromJson(item)).toList();
+  }
 }

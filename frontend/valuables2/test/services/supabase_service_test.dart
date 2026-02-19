@@ -1,36 +1,69 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../models/found_item.dart';
-import '../models/lost_item.dart';
+import 'package:valuables2/services/supabase_service.dart';
+import 'package:valuables2/models/found_item.dart';
 
-class SupabaseService {
-  final _client = Supabase.instance.client;
+class MockSupabaseClient extends Mock implements SupabaseClient {}
+class MockGoTrueClient extends Mock implements GoTrueClient {}
 
-  Future<List<FoundItem>> fetchFoundItems() async {
-    final response = await _client
-        .from('FoundItemPIN')
-        .select()
-        .order('created_at', ascending: false);
 
-    return (response as List)
-        .map((item) => FoundItem.fromJson(item))
-        .toList();
-  }
+class MockUser extends Mock implements User {}
 
-  Future<void> addFoundItem(FoundItem item) async {
-    await _client.from('FoundItemPIN').insert(item.toJson());
-  }
+void main() {
+  setUpAll(() {
+    registerFallbackValue(Uri());
+  });
 
-  Future<List<LostItem>> fetchLostItems() async {
-    final response = await _client
-        .from('LostItemPIN')
-        .select()
-        .order('date_posted', ascending: false);
+  group('SupabaseService', () {
+    late MockSupabaseClient mockClient;
+    late MockGoTrueClient mockAuth;
 
-    return (response as List).map((item) => LostItem.fromJson(item)).toList();
-  }
+    setUp(() {
+      mockClient = MockSupabaseClient();
+      mockAuth = MockGoTrueClient();
+      when(() => mockClient.auth).thenReturn(mockAuth);
+    });
 
-  Future<void> addLostItem(LostItem item) async {
-    await _client.from('LostItemPIN').insert(item.toJson());
-  }
+    test('getters return values from client', () {
+      final mockUser = MockUser();
+      when(() => mockAuth.currentUser).thenReturn(mockUser);
+      when(() => mockUser.id).thenReturn('user-123');
 
+      final service = SupabaseService(client: mockClient);
+
+      expect(service.currentUser, isNotNull);
+      expect(service.currentUserId, 'user-123');
+      expect(service.isLoggedIn, isTrue);
+    });
+
+    test('addFoundItem throws when not logged in', () async {
+      when(() => mockAuth.currentUser).thenReturn(null);
+
+      final service = SupabaseService(client: mockClient);
+
+      final item = FoundItem(
+        id: '1',
+        userId: 'u',
+        xCoord: 0.0,
+        yCoord: 0.0,
+        itemDescription: 'desc',
+        itemType: 'type',
+        securityQuestions: [],
+        dateFound: DateTime.now(),
+        imageUrl: '',
+        createdAt: DateTime.now(),
+        flag: 'foundItem',
+      );
+
+      expect(() => service.addFoundItem(item), throwsException);
+    });
+
+    test('fetchMyFoundItems returns empty when not logged in', () async {
+      when(() => mockAuth.currentUser).thenReturn(null);
+      final service = SupabaseService(client: mockClient);
+      final items = await service.fetchMyFoundItems();
+      expect(items, isEmpty);
+    });
+  });
 }

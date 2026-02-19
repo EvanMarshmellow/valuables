@@ -21,7 +21,6 @@ class _AddItemFormState extends State<AddItemForm> {
   DateTime? _foundDate;
   TimeOfDay? _foundTime;
   File? _selectedImage;
-  String? _selectedItemType;
   bool _dateError = false;
   bool _isSubmitting = false;
 
@@ -78,7 +77,6 @@ class _AddItemFormState extends State<AddItemForm> {
               height: 300,
               child: Column(
                 children: [
-                  // Header
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                     child: Row(
@@ -100,12 +98,10 @@ class _AddItemFormState extends State<AddItemForm> {
                     ),
                   ),
                   const Divider(height: 1),
-                  // Wheels
                   Expanded(
                     child: Stack(
                       alignment: Alignment.center,
                       children: [
-                        // Selection highlight
                         Container(
                           height: 44,
                           margin: const EdgeInsets.symmetric(horizontal: 16),
@@ -117,7 +113,6 @@ class _AddItemFormState extends State<AddItemForm> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            // Hour wheel
                             SizedBox(
                               width: 80,
                               child: ListWheelScrollView.useDelegate(
@@ -136,7 +131,6 @@ class _AddItemFormState extends State<AddItemForm> {
                               ),
                             ),
                             const Text(':', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-                            // Minute wheel
                             SizedBox(
                               width: 80,
                               child: ListWheelScrollView.useDelegate(
@@ -155,7 +149,6 @@ class _AddItemFormState extends State<AddItemForm> {
                               ),
                             ),
                             const SizedBox(width: 8),
-                            // AM/PM toggle
                             Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: ['AM', 'PM'].map((period) {
@@ -274,7 +267,6 @@ class _AddItemFormState extends State<AddItemForm> {
     try {
       String? imageUrl;
 
-      // Upload image to Supabase Storage if selected
       if (_selectedImage != null) {
         final fileExt = p.extension(_selectedImage!.path);
         final fileName = '${DateTime.now().millisecondsSinceEpoch}$fileExt';
@@ -297,14 +289,13 @@ class _AddItemFormState extends State<AddItemForm> {
                 _foundTime!.hour, _foundTime!.minute).toIso8601String()
             : _foundDate!.toIso8601String(),
         'security_questions': {},
-        'finder': userId,
+        'user_id': userId,
         'flag': 'foundItem',
         if (imageUrl != null) 'image_url': imageUrl,
       });
 
       if (!mounted) return;
 
-      // Clear form
       _formKey.currentState!.reset();
       _itemTypeController.clear();
       _descriptionController.clear();
@@ -312,7 +303,6 @@ class _AddItemFormState extends State<AddItemForm> {
         _foundDate = null;
         _foundTime = null;
         _selectedImage = null;
-        _selectedItemType = null;
       });
 
       await AddItemSuccessDialog.show(context);
@@ -376,14 +366,11 @@ class _AddItemFormState extends State<AddItemForm> {
             },
             onSelected: (String selection) {
               _itemTypeController.text = selection;
-              setState(() { _selectedItemType = selection; });
             },
             fieldViewBuilder: (context, controller, focusNode, onSubmitted) {
-              // Sync external controller with autocomplete's internal controller
-              controller.text = _itemTypeController.text;
-              controller.addListener(() {
-                _itemTypeController.text = controller.text;
-              });
+              if (controller.text != _itemTypeController.text) {
+                controller.text = _itemTypeController.text;
+              }
               return TextFormField(
                 controller: controller,
                 focusNode: focusNode,
@@ -393,7 +380,7 @@ class _AddItemFormState extends State<AddItemForm> {
                   suffixIcon: const Icon(Icons.arrow_drop_down),
                 ),
                 onChanged: (value) {
-                  setState(() { _selectedItemType = null; });
+                  _itemTypeController.text = value;
                 },
                 validator: (_) {
                   if (_itemTypeController.text.trim().isEmpty) {
@@ -446,7 +433,7 @@ class _AddItemFormState extends State<AddItemForm> {
           ),
           const SizedBox(height: 12),
 
-          // Found Date
+          // Found Date & Time
           GestureDetector(
             onTap: _pickDate,
             child: Container(
