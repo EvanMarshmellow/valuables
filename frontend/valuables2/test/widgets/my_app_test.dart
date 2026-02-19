@@ -1,8 +1,30 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:valuables2/main.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter/services.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUpAll(() async {
+    // Mock the SharedPreferences plugin
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/shared_preferences'),
+      (MethodCall methodCall) async {
+        if (methodCall.method == 'getAll') {
+          return <String, dynamic>{};
+        }
+        return null;
+      },
+    );
+
+    await Supabase.initialize(
+      url: 'https://fake-url.supabase.co',
+      anonKey: 'fake-anon-key-for-testing',
+    );
+  });
   group('MyApp Widget Tests', () {
     testWidgets('MyApp creates MaterialApp successfully', (WidgetTester tester) async {
       // Act
