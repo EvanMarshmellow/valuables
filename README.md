@@ -90,7 +90,6 @@ they can communicate how to retrieve items.
 
 ## Beta Release
 To checkout the beta version of our app run this command
-git checkout v1.0.0-beta
 ``` bash
 git checkout v1.0.0-beta
 ```
