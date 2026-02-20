@@ -8,7 +8,7 @@
 
 //   Future<List<LostItem>> fetchLostItems() async {
 //     final response = await Supabase.instance.client
-//         .from('lost_item_pin') // ensure this matches your actual table name
+//         .from('lost_item_pin')
 //         .select()
 //         .order('created_at', ascending: false)
 //         .limit(10);
@@ -37,7 +37,7 @@
 //           children: [
 //             const Padding(
 //               padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-//               child: Text('Item Bounty',
+//               child: Text('Items Found',
 //                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
 //             ),
 //             SizedBox(
@@ -157,7 +157,7 @@ class LostItemsList extends StatelessWidget {
           children: [
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Text('Item Bounty',
+              child: Text('Items Lost',
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             ),
             SizedBox(
@@ -192,7 +192,7 @@ class LostItemsList extends StatelessWidget {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 8, vertical: 4),
                             child: Text(
-                              '${item.userId} - ${_timeAgo(item.createdAt)} ago',
+                              '${_timeAgo(item.createdAt)} ago',
                               style: const TextStyle(
                                   fontSize: 12, color: Colors.grey),
                               maxLines: 1,
@@ -248,4 +248,3 @@ class LostItemsList extends StatelessWidget {
     return '${diff.inDays} days';
   }
 }
-

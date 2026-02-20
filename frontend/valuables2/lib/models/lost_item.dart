@@ -34,6 +34,8 @@ class LostItem {
   });
 
   // factory LostItem.fromJson(Map<String, dynamic> json) {
+  //   print(json);
+
   //   return LostItem(
   //     id: json['id'],
   //     userId: json['user_id'],

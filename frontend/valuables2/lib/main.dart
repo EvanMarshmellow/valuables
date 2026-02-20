@@ -47,9 +47,9 @@ class MyApp extends StatelessWidget {
               body: Center(child: CircularProgressIndicator()),
             );
           }
-          
+
           final session = snapshot.hasData ? snapshot.data!.session : null;
-          
+
           if (session != null) {
             return const BottomNav();
           } else {
@@ -85,7 +85,7 @@ class _MyHomePageState extends State<MyHomePage> {
   final supabase = Supabase.instance.client;
   Future<List<dynamic>> fetchItems() async {
     final response = await supabase
-      .from('FoundItemPIN')
+      .from('found_item_pin')
       .select()
       .catchError((e) {
         debugPrint("SUPABASE ERROR: $e");
