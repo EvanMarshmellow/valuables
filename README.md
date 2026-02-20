@@ -87,3 +87,10 @@ The next use case we are working on is setting up the MAP UI so users are able t
 where they will be pinned at the location lost/found. We are also working on setting up a profile page so users are able to create 
 an account with the desired email and password instead of the default test one. This will allow users to chat with each other so 
 they can communicate how to retrieve items.
+
+## Beta Release
+To checkout the beta version of our app run this command
+git checkout v1.0.0-beta
+``` bash
+git checkout v1.0.0-beta
+```
