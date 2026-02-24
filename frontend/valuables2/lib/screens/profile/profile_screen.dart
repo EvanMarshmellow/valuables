@@ -1,26 +1,156 @@
 import 'package:flutter/material.dart';
 import '../../services/supabase_service.dart';
+import '../../models/user.dart';
 
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
 
   @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  final _supabaseService = SupabaseService();
+  User? _profile;
+  bool _isLoading = true;
+  bool _isEditingUsername = false;
+  final _usernameController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProfile();
+  }
+
+  @override
+  void dispose() {
+    _usernameController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadProfile() async {
+    final user = _supabaseService.currentUser;
+    if (user != null) {
+      final profile = await _supabaseService.getUserProfile(user.id);
+      setState(() {
+        _profile = profile;
+        _usernameController.text = profile?.username ?? '';
+        _isLoading = false;
+      });
+    }
+  }
+
+  Future<void> _saveUsername() async {
+    try {
+      await _supabaseService.updateUsername(_usernameController.text.trim());
+      setState(() => _isEditingUsername = false);
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Username updated!'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+
+      await _loadProfile();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+        );
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final supabaseService = SupabaseService();
-    final user = supabaseService.currentUser;
+    if (_isLoading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
 
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
         title: const Text('Profile'),
       ),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const SizedBox(height: 20),
-            
+
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Username',
+                          style: TextStyle(fontSize: 12, color: Colors.grey),
+                        ),
+                        if (!_isEditingUsername)
+                          IconButton(
+                            icon: const Icon(Icons.edit, size: 20),
+                            onPressed: () =>
+                                setState(() => _isEditingUsername = true),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    if (_isEditingUsername)
+                      Row(
+                        children: [
+                          const Text('@', style: TextStyle(fontSize: 24)),
+                          Expanded(
+                            child: TextField(
+                              controller: _usernameController,
+                              decoration: const InputDecoration(
+                                border: OutlineInputBorder(),
+                                contentPadding: EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 8,
+                                ),
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.check, color: Colors.green),
+                            onPressed: _saveUsername,
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.close, color: Colors.red),
+                            onPressed: () {
+                              setState(() {
+                                _isEditingUsername = false;
+                                _usernameController.text =
+                                    _profile?.username ?? '';
+                              });
+                            },
+                          ),
+                        ],
+                      )
+                    else
+                      Text(
+                        '@${_profile?.username ?? 'unknown'}',
+                        style: const TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 16),
+
             // User Info Section
             Card(
               child: Padding(
@@ -41,22 +171,8 @@ class ProfileScreen extends StatelessWidget {
                         const Icon(Icons.email, color: Colors.grey),
                         const SizedBox(width: 12),
                         Text(
-                          user?.email ?? 'Not logged in',
+                          _profile?.email ?? 'Not logged in',
                           style: const TextStyle(fontSize: 16),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        const Icon(Icons.person, color: Colors.grey),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            'User ID: ${user?.id ?? 'N/A'}',
-                            style: const TextStyle(fontSize: 12, color: Colors.grey),
-                            overflow: TextOverflow.ellipsis,
-                          ),
                         ),
                       ],
                     ),
@@ -64,9 +180,19 @@ class ProfileScreen extends StatelessWidget {
                 ),
               ),
             ),
-            
-            const SizedBox(height: 24),
-            
+
+            const SizedBox(height: 8),
+
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.star, color: Colors.amber),
+                title: const Text('Rating'),
+                subtitle: Text(
+                  '${_profile?.rating.toStringAsFixed(1) ?? '0.0'} / 5.0',
+                ),
+              ),
+            ),
+
             // Logout Button
             SizedBox(
               width: double.infinity,
@@ -86,15 +212,23 @@ class ProfileScreen extends StatelessWidget {
                         ),
                         TextButton(
                           onPressed: () => Navigator.pop(context, true),
-                          child: const Text('Logout', style: TextStyle(color: Colors.red)),
+                          child: const Text(
+                            'Logout',
+                            style: TextStyle(color: Colors.red),
+                          ),
                         ),
                       ],
                     ),
                   );
 
                   if (confirmed == true) {
-                    await supabaseService.signOut();
-                    // StreamBuilder in main.dart will automatically show login screen
+                    await _supabaseService.signOut();
+
+                    if (!mounted) return;
+
+                    Navigator.of(
+                      context,
+                    ).pushNamedAndRemoveUntil('/login', (route) => false);
                   }
                 },
                 style: ElevatedButton.styleFrom(
@@ -110,17 +244,14 @@ class ProfileScreen extends StatelessWidget {
                 ),
               ),
             ),
-            
-            const Spacer(),
-            
+
+            const SizedBox(height: 20),
+
             // App version info
             Center(
               child: Text(
                 'Version 1.0.0',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Colors.grey.shade600,
-                ),
+                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
               ),
             ),
             const SizedBox(height: 20),

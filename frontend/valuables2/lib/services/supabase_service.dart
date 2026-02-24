@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/found_item.dart';
 import '../models/lost_item.dart';
+import '../models/user.dart' as models;
 
 class SupabaseService {
   final SupabaseClient _client;
@@ -40,6 +41,51 @@ class SupabaseService {
     await _client.auth.resetPasswordForEmail(email);
   }
 
+  // Fetch user profile
+  Future<models.User?> getUserProfile(String userId) async {
+    final response = await _client
+      .from('users')
+      .select()
+      .eq('id', userId)
+      .maybeSingle();
+    
+    if (response == null) return null;
+    return models.User.fromJson(response);
+  }
+
+  // Update username
+  Future<void> updateUsername(String newUsername) async {
+    if (!isLoggedIn) throw Exception('Not logged in');
+    
+    await _client.from('users').update({
+      'username': newUsername.trim().toLowerCase(),
+    }).eq('id', currentUserId!);
+  }
+
+  // Update location
+  Future<void> updateLocation({
+    required double lat,
+    required double lng,
+    required bool serviceOn,
+  }) async {
+    if (!isLoggedIn) throw Exception('Not logged in');
+    
+    await _client.from('users').update({
+      'x_coord': lat,
+      'y_coord': lng,
+      'location_service_on': serviceOn,
+    }).eq('id', currentUserId!);
+  }
+
+  // Update online status
+  Future<void> updateOnlineStatus(bool isOnline) async {
+    if (!isLoggedIn) throw Exception('Not logged in');
+    
+    await _client.from('users').update({
+      'is_online': isOnline,
+    }).eq('id', currentUserId!);
+  }
+
   // Found Item Methods
   Future<List<FoundItem>> fetchFoundItems({int limit = 10}) async {
     final response = await _client
@@ -69,7 +115,7 @@ class SupabaseService {
     }
     
     final response = await _client
-        .from('FoundItemPIN')
+        .from('found_item_pin')
         .select()
         .eq('user_id', currentUserId!)
         .order('created_at', ascending: false);
@@ -82,7 +128,7 @@ class SupabaseService {
   // Lost Item Methods
   Future<List<LostItem>> fetchLostItems() async {
     final response = await _client
-        .from('LostItemPIN')
+        .from('lost_item_pin')
         .select()
         .order('date_posted', ascending: false);
 
@@ -97,7 +143,7 @@ class SupabaseService {
     final itemData = item.toJson();
     itemData['user_id'] = currentUserId!;
     
-    await _client.from('LostItemPIN').insert(itemData);
+    await _client.from('lost_item_pin').insert(itemData);
   }
   
   Future<List<LostItem>> fetchMyLostItems() async {
@@ -106,7 +152,7 @@ class SupabaseService {
     }
     
     final response = await _client
-        .from('LostItemPIN')
+        .from('lost_item_pin')
         .select()
         .eq('user_id', currentUserId!)
         .order('date_posted', ascending: false);
