@@ -14,6 +14,7 @@ class LostItem {
   final double? bounty;
   final DateTime createdAt;
   final String flag;
+  final String status;
 
   LostItem({
     required this.id,
@@ -31,6 +32,7 @@ class LostItem {
     this.bounty,
     required this.createdAt,
     required this.flag,
+    required this.status,
   });
 
   // factory LostItem.fromJson(Map<String, dynamic> json) {
@@ -80,6 +82,7 @@ class LostItem {
           ? DateTime.parse(json['created_at'])
           : DateTime.now(),
       flag: json['flag'] ?? '',
+      status: json['status'] ?? 'active',
     );
   }
 
@@ -98,6 +101,7 @@ class LostItem {
       'has_bounty': hasBounty,
       'bounty': bounty,
       'flag': 'lostItem',
+      'status': status,
     };
   }
 }

@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/found_item.dart';
 import '../models/lost_item.dart';
 import '../models/user.dart' as models;
+import '../models/claim.dart';
 
 class SupabaseService {
   final SupabaseClient _client;
@@ -158,5 +159,124 @@ class SupabaseService {
         .order('date_posted', ascending: false);
 
     return (response as List).map((item) => LostItem.fromJson(item)).toList();
+  }
+
+  // Claim Methods
+  Future<Claim> submitClaim({
+    required String itemId,
+    required String itemType,
+    required String posterId,
+    Map<String, dynamic>? securityAnswers,
+    String? message,
+  }) async {
+    if (!isLoggedIn) throw Exception('Must be logged in to submit claims');
+
+    final claimData = {
+      'item_id': itemId,
+      'item_type': itemType,
+      'claimant_id': currentUserId!,
+      'poster_id': posterId,
+      'status': 'pending',
+      'security_answers': securityAnswers,
+      'message': message,
+    };
+
+    final response = await _client
+        .from('claims')
+        .insert(claimData)
+        .select()
+        .single();
+
+    return Claim.fromJson(response);
+  }
+
+  // Get claims I've made (as claimant)
+  Future<List<Claim>> getMyClaims() async {
+    if (!isLoggedIn) return [];
+
+    final response = await _client
+        .from('claims')
+        .select()
+        .eq('claimant_id', currentUserId!)
+        .order('created_at', ascending: false);
+
+    return (response as List).map((json) => Claim.fromJson(json)).toList();
+  }
+
+  // Get claims on my items (as poster)
+  Future<List<Claim>> getClaimsOnMyItems() async {
+    if (!isLoggedIn) return [];
+
+    final response = await _client
+        .from('claims')
+        .select()
+        .eq('poster_id', currentUserId!)
+        .order('created_at', ascending: false);
+
+    return (response as List).map((json) => Claim.fromJson(json)).toList();
+  }
+
+  // Approve a claim (only poster can do this)
+  Future<void> approveClaim(String claimId) async {
+    if (!isLoggedIn) throw Exception('Must be logged in');
+
+    await _client.from('claims').update({
+      'status': 'approved',
+      'updated_at': DateTime.now().toIso8601String(),
+      'resolved_at': DateTime.now().toIso8601String(),
+    }).eq('id', claimId);
+  }
+
+  // Reject a claim (only poster can do this)
+  Future<void> rejectClaim(String claimId) async {
+    if (!isLoggedIn) throw Exception('Must be logged in');
+
+    await _client.from('claims').update({
+      'status': 'rejected',
+      'updated_at': DateTime.now().toIso8601String(),
+      'resolved_at': DateTime.now().toIso8601String(),
+    }).eq('id', claimId);
+  }
+
+  // Cancel a claim (only claimant can do this)
+  Future<void> cancelClaim(String claimId) async {
+    if (!isLoggedIn) throw Exception('Must be logged in');
+
+    await _client.from('claims').update({
+      'status': 'cancelled',
+      'updated_at': DateTime.now().toIso8601String(),
+    }).eq('id', claimId);
+  }
+
+  // Verify security answers
+  bool verifySecurityAnswers(
+    List<Map<String, String>> correctAnswers,
+    Map<String, dynamic> providedAnswers,
+  ) {
+    for (var qa in correctAnswers) {
+      final question = qa['question'];
+      final correctAnswer = qa['answer']?.toLowerCase().trim();
+      final providedAnswer = providedAnswers[question]?.toLowerCase().trim();
+
+      if (correctAnswer != providedAnswer) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  // Update item status
+  Future<void> updateItemStatus({
+    required String itemId,
+    required String itemType,
+    required String status,
+  }) async {
+    if (!isLoggedIn) throw Exception('Must be logged in');
+
+    final table = itemType == 'found' ? 'found_item_pin' : 'lost_item_pin';
+    
+    await _client.from(table).update({
+      'status': status,
+    }).eq('id', itemId);
   }
 }

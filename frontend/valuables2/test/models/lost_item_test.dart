@@ -57,6 +57,7 @@ void main() {
         bounty: 0.0,
         createdAt: DateTime.parse('2026-02-09T10:15:00.000Z'),
         flag: 'active',
+        status: 'active',
       );
 
       // Act
@@ -118,6 +119,7 @@ void main() {
         bounty: 25.5,
         createdAt: DateTime.parse('2026-02-06T09:30:00.000Z'),
         flag: 'active',
+        status: 'active',
       );
 
       // Act

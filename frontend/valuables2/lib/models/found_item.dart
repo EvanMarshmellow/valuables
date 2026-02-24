@@ -10,6 +10,7 @@ class FoundItem {
   final String imageUrl;
   final DateTime createdAt;
   final String flag;
+  final String status;
 
   FoundItem({
     required this.id,
@@ -23,6 +24,7 @@ class FoundItem {
     required this.imageUrl,
     required this.createdAt,
     required this.flag,
+    required this.status,
   });
 
   factory FoundItem.fromJson(Map<String, dynamic> json) {
@@ -38,6 +40,7 @@ class FoundItem {
       imageUrl: json['image_url'] ?? '',
       createdAt: DateTime.tryParse(json['created_at'] ?? '') ?? DateTime.now(),
       flag: json['flag'] ?? '',
+      status: json['status'] ?? 'active',
     );
   }
 
@@ -52,6 +55,7 @@ class FoundItem {
       'date_found': dateFound.toIso8601String().split('T')[0],
       'image_url': imageUrl,
       'flag': 'foundItem',
+      'status': status,
     };
   }
 }

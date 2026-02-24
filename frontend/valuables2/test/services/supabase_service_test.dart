@@ -5,8 +5,8 @@ import 'package:valuables2/services/supabase_service.dart';
 import 'package:valuables2/models/found_item.dart';
 
 class MockSupabaseClient extends Mock implements SupabaseClient {}
-class MockGoTrueClient extends Mock implements GoTrueClient {}
 
+class MockGoTrueClient extends Mock implements GoTrueClient {}
 
 class MockUser extends Mock implements User {}
 
@@ -54,6 +54,7 @@ void main() {
         imageUrl: '',
         createdAt: DateTime.now(),
         flag: 'foundItem',
+        status: 'active',
       );
 
       expect(() => service.addFoundItem(item), throwsException);
