@@ -31,7 +31,6 @@ class MapScreen extends StatefulWidget {
 
 class _ValuablesMapScreenState extends State<MapScreen> {
   final MapController _mapController = MapController();
-  List<_ItemData> _items = [];
   List<Marker> _markers = [];
   LatLng? userLocation;
   final TextEditingController searchController = TextEditingController();
@@ -78,7 +77,6 @@ class _ValuablesMapScreenState extends State<MapScreen> {
 
       if (mounted) {
         setState(() {
-          _items = items;
           _markers = _buildMarkers(items);
         });
       }
@@ -189,7 +187,7 @@ class _ValuablesMapScreenState extends State<MapScreen> {
                       width: double.infinity,
                       height: 220,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Container(
+                      errorBuilder: (context, e, st) => Container(
                         height: 220,
                         color: Colors.grey.shade100,
                         alignment: Alignment.center,
@@ -406,7 +404,6 @@ class _ValuablesMapScreenState extends State<MapScreen> {
           FloatingActionButton(
             heroTag: "clear",
             onPressed: () => setState(() {
-              _items = [];
               _markers = [];
             }),
             tooltip: "Clear Markers",

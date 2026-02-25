@@ -211,7 +211,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                               height: 220,
                                               width: double.infinity,
                                               fit: BoxFit.cover,
-                                              errorBuilder: (_, __, ___) =>
+                                              errorBuilder: (context, e, st) =>
                                                   _imagePlaceholder(),
                                             )
                                           : _imagePlaceholder(),
