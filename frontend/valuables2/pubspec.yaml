@@ -73,7 +73,6 @@ flutter:
   #   - images/a_dot_burr.jpeg
   #   - images/a_dot_ham.jpeg
 
-  #    Uncomment and add .env file with SUPABASE_URL and SUPABASE_ANON_KEY
   assets:
     - .env
   # This is commented out
