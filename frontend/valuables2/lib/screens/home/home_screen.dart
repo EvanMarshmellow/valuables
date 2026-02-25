@@ -1,95 +1,286 @@
-// Code for the homescreen is in this file
-// Right now this page is connected to the backend
-// and displays the mockdata stored in the database
 import 'package:flutter/material.dart';
-import 'found_items_list.dart';
-import 'lost_items_list.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  String _selectedCategory = 'All';
+  String _searchQuery = '';
+
+  static const List<Map<String, dynamic>> _categories = [
+    {'label': 'All',      'icon': Icons.grid_view},
+    {'label': 'Keys',     'icon': Icons.key},
+    {'label': 'Wallet',   'icon': Icons.account_balance_wallet},
+    {'label': 'Phone',    'icon': Icons.phone_android},
+    {'label': 'Laptop',   'icon': Icons.laptop},
+    {'label': 'Backpack', 'icon': Icons.backpack},
+    {'label': 'Glasses',  'icon': Icons.remove_red_eye},
+    {'label': 'Watch',    'icon': Icons.watch},
+    {'label': 'Clothing', 'icon': Icons.checkroom},
+    {'label': 'Other',    'icon': Icons.category},
+  ];
+
+  Future<List<Map<String, dynamic>>> _fetchItems() async {
+    final foundRes = await Supabase.instance.client
+        .from('found_item_pin')
+        .select()
+        .order('created_at', ascending: false)
+        .limit(20);
+
+    final lostRes = await Supabase.instance.client
+        .from('lost_item_pin')
+        .select()
+        .order('created_at', ascending: false)
+        .limit(20);
+
+    final found = (foundRes as List).map((e) =>
+        <String, dynamic>{...(e as Map<String, dynamic>), '_table': 'found'}).toList();
+    final lost  = (lostRes  as List).map((e) =>
+        <String, dynamic>{...(e as Map<String, dynamic>), '_table': 'lost'}).toList();
+
+    final all = [...found, ...lost];
+    all.sort((a, b) =>
+        DateTime.parse(b['created_at']).compareTo(DateTime.parse(a['created_at'])));
+    return all;
+  }
+
+  List<Map<String, dynamic>> _filter(List<Map<String, dynamic>> items) {
+    return items.where((item) {
+      final type = (item['item_type'] as String? ?? '').toLowerCase();
+      final desc = (item['item_description'] as String? ?? '').toLowerCase();
+      final matchCat = _selectedCategory == 'All' ||
+          type.contains(_selectedCategory.toLowerCase());
+      final matchSearch = _searchQuery.isEmpty ||
+          type.contains(_searchQuery.toLowerCase()) ||
+          desc.contains(_searchQuery.toLowerCase());
+      return matchCat && matchSearch;
+    }).toList();
+  }
+
+  String _timeAgo(String? dateStr) {
+    if (dateStr == null) return '';
+    final date = DateTime.tryParse(dateStr);
+    if (date == null) return '';
+    final diff = DateTime.now().difference(date);
+    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
+    if (diff.inHours < 24) return '${diff.inHours}h ago';
+    return '${diff.inDays}d ago';
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Lost & Found')),
-      body: SingleChildScrollView(
-        child: Column(
-          children: const [
-            FoundItemsList(),
-            SizedBox(height: 16),
-            LostItemsList(),
-          ],
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        child: FutureBuilder<List<Map<String, dynamic>>>(
+          future: _fetchItems(),
+          builder: (context, snapshot) {
+            return CustomScrollView(
+              slivers: [
+                // ── Search bar ──────────────────────────────────────────
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade100,
+                        borderRadius: BorderRadius.circular(30),
+                        border: Border.all(color: Colors.grey.shade300),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.search, color: Colors.grey),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: TextField(
+                              decoration: const InputDecoration(
+                                hintText: 'Search lost & found items...',
+                                border: InputBorder.none,
+                                isDense: true,
+                                contentPadding: EdgeInsets.zero,
+                              ),
+                              onChanged: (val) => setState(() => _searchQuery = val),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+
+                // ── Category chips ───────────────────────────────────────
+                SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: 52,
+                    child: ListView.builder(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      itemCount: _categories.length,
+                      itemBuilder: (context, i) {
+                        final cat = _categories[i];
+                        final selected = _selectedCategory == cat['label'];
+                        return GestureDetector(
+                          onTap: () => setState(() => _selectedCategory = cat['label'] as String),
+                          child: Container(
+                            margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: selected ? Colors.black : Colors.white,
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                  color: selected ? Colors.black : Colors.grey.shade300),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(cat['icon'] as IconData,
+                                    size: 14,
+                                    color: selected ? Colors.white : Colors.black),
+                                const SizedBox(width: 5),
+                                Text(cat['label'] as String,
+                                    style: TextStyle(
+                                      color: selected ? Colors.white : Colors.black,
+                                      fontWeight: FontWeight.w500,
+                                      fontSize: 13,
+                                    )),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+
+                // ── Item list ────────────────────────────────────────────
+                if (snapshot.connectionState == ConnectionState.waiting)
+                  const SliverFillRemaining(
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (snapshot.hasError)
+                  const SliverFillRemaining(
+                    child: Center(child: Text('Error loading items')),
+                  )
+                else
+                  Builder(builder: (context) {
+                    final items = _filter(snapshot.data ?? []);
+                    if (items.isEmpty) {
+                      return const SliverFillRemaining(
+                        child: Center(child: Text('No items found')),
+                      );
+                    }
+                    return SliverList(
+                      delegate: SliverChildBuilderDelegate(
+                        (context, index) {
+                          final item = items[index];
+                          final isFound = item['_table'] == 'found';
+                          final imageUrl = item['image_url'] as String?;
+
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 16, vertical: 12),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                // Card image
+                                Stack(
+                                  children: [
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(12),
+                                      child: imageUrl != null && imageUrl.isNotEmpty
+                                          ? Image.network(
+                                              imageUrl,
+                                              height: 220,
+                                              width: double.infinity,
+                                              fit: BoxFit.cover,
+                                              errorBuilder: (_, __, ___) =>
+                                                  _imagePlaceholder(),
+                                            )
+                                          : _imagePlaceholder(),
+                                    ),
+                                    // Found / Lost badge
+                                    Positioned(
+                                      top: 12,
+                                      left: 12,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 10, vertical: 4),
+                                        decoration: BoxDecoration(
+                                          color: isFound
+                                              ? Colors.green.shade600
+                                              : Colors.red.shade600,
+                                          borderRadius: BorderRadius.circular(20),
+                                        ),
+                                        child: Text(
+                                          isFound ? 'Found' : 'Lost',
+                                          style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w600),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                // Item type + time
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      item['item_type'] ?? 'Unknown',
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 15),
+                                    ),
+                                    Text(
+                                      _timeAgo(item['created_at']),
+                                      style: TextStyle(
+                                          color: Colors.grey.shade600,
+                                          fontSize: 13),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 2),
+                                // Description
+                                Text(
+                                  item['item_description'] ?? '',
+                                  style: TextStyle(
+                                      color: Colors.grey.shade600, fontSize: 13),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                        childCount: items.length,
+                      ),
+                    );
+                  }),
+              ],
+            );
+          },
         ),
       ),
     );
   }
+
+  Widget _imagePlaceholder() {
+    return Container(
+      height: 220,
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: Colors.grey.shade200,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: const Icon(Icons.image, size: 60, color: Colors.grey),
+    );
+  }
 }
-
-// // Code for the homescreen is in this file
-// // Right now this page is connected to the backend
-// // and displays the mockdata stored in the database
-// import 'package:flutter/material.dart';
-// import 'package:supabase_flutter/supabase_flutter.dart';
-
-// class HomeScreen extends StatefulWidget {
-//   const HomeScreen({super.key});
-
-//   @override
-//   State<HomeScreen> createState() => _HomeScreenState();
-// }
-
-// class _HomeScreenState extends State<HomeScreen> {
-//   final supabase = Supabase.instance.client;
-
-//   Future<List<dynamic>> fetchItems() async {
-//     final response = await supabase
-//         .from('FoundItemPIN')
-//         .select()
-//         .catchError((e) {
-//       print("SUPABASE ERROR: $e");
-//     });
-//     print("SUPABASE RESPONSE: $response");
-//     return response;
-//   }
-
-//   // Right now just displaying mock found items
-//   @override
-//   Widget build(BuildContext context) {
-//     return Scaffold(
-//       appBar: AppBar(
-//         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-//         title: const Text("Lost & Found Items Display"),
-//       ),
-//       body: FutureBuilder<List<dynamic>>(
-//         future: fetchItems(),
-//         builder: (context, snapshot) {
-//           if (snapshot.connectionState == ConnectionState.waiting) {
-//             return const Center(child: CircularProgressIndicator());
-//           }
-
-//           if (snapshot.hasError) {
-//             return Center(child: Text("Error: ${snapshot.error}"));
-//           }
-
-//           final items = snapshot.data ?? [];
-
-//           if (items.isEmpty) {
-//             return const Center(child: Text("No items found"));
-//           }
-
-//           return ListView.builder(
-//             itemCount: items.length,
-//             itemBuilder: (context, index) {
-//               final item = items[index];
-
-//               return ListTile(
-//                 title: Text(item['item_type'] ?? "No type"),
-//                 subtitle: Text(item['item_description'] ?? "No description"),
-//               );
-//             },
-//           );
-//         },
-//       ),
-//     );
-//   }
-// }
