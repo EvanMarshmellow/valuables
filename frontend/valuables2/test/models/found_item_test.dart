@@ -51,6 +51,7 @@ void main() {
         imageUrl: 'https://example.com/backpack.jpg',
         createdAt: DateTime.parse('2026-02-10T14:30:00.000Z'),
         flag: 'active',
+        status: 'active',
       );
 
       // Act
