@@ -1,6 +1,5 @@
 // Code for the homescreen is in this file
 // Right now this page is connected to the backend
-// and displays the mockdata stored in the database
 import 'package:flutter/material.dart';
 import 'found_items_list.dart';
 import 'lost_items_list.dart';

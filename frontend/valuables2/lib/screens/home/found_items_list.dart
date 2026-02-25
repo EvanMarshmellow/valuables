@@ -1,4 +1,4 @@
-// lib/widgets/found_items_list.dart
+// this file creates the list of found items on the homescreen
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../models/found_item.dart';
@@ -13,8 +13,8 @@ class FoundItemsList extends StatelessWidget {
         .order('created_at', ascending: false)
         .limit(10);
 
-    return (response as List)
-        .map((json) => FoundItem.fromJson(json))
+    return (response as List<dynamic>)
+        .map((json) => FoundItem.fromJson(json as Map<String, dynamic>))
         .toList();
   }
 
