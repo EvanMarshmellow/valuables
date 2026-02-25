@@ -2,6 +2,34 @@
 
 ---
 
+## Test Types and Framework
+
+**Current Testing Framework**: Flutter's `flutter_test` package
+
+### Test Types in This Project
+
+1. **Unit Tests** (using `flutter_test`)
+   - Test individual functions, classes, and methods in isolation
+   - Fast execution, no UI rendering
+   - Example: Testing model serialization, service logic
+   - Location: `test/models/`, `test/services/`, `test/utils/`
+
+2. **Widget Tests** (using `flutter_test`)
+   - Test UI components and interactions
+   - Renders widgets in memory (no emulator needed)
+   - Example: Testing button taps, screen navigation
+   - Location: `test/widgets/`
+
+3. **End-to-End/Integration Tests** (NOT YET IMPLEMENTED)
+   - Would use `integration_test` package (different from `flutter_test`)
+   - Tests complete user flows on real devices/emulators
+   - Slower, requires running full app
+   - Planned as future enhancement
+
+**Important**: `flutter_test` is for unit and widget tests only. End-to-end testing requires the separate `integration_test` package.
+
+---
+
 ## How to Add a New Test
 
 ### Step 1: Choose Test Location
@@ -112,6 +140,17 @@ CI builds are automatically triggered by:
 
 3. **Manual Trigger**:
    - `workflow_dispatch` allows manual CI runs from GitHub Actions tab
+   - **How to trigger manually**:
+     1. Go to your GitHub repository
+     2. Click the "Actions" tab
+     3. Select "Flutter CI" workflow from the left sidebar
+     4. Click "Run workflow" button (top right)
+     5. Select branch and choose options:
+        - **Run tests**: Check to execute test suite
+        - **Build Android APK**: Check to build APK
+     6. Click "Run workflow" to start
+   - Options: Choose whether to run tests and/or build APK independently
+   - Default: Both tests and build are enabled
 
 **Workflow Configuration:**
 ```yaml
@@ -121,6 +160,17 @@ on:
   pull_request:
     branches: [ main, master, develop ]
   workflow_dispatch:
+    inputs:
+      run_tests:
+        description: 'Run tests'
+        required: false
+        default: 'true'
+        type: boolean
+      run_build:
+        description: 'Build Android APK'
+        required: false
+        default: 'true'
+        type: boolean
 ```
 
 **CI Process:**
