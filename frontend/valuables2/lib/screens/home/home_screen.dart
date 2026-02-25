@@ -5,20 +5,7 @@ class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Lost & Found')),
-      body: SingleChildScrollView(
-        child: Column(
-          children: const [
-            // FoundItemsList(),
-            SizedBox(height: 16),
-            LostItemsList(),
-          ],
-        ),
-      ),
-    );
-  }
+  State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
