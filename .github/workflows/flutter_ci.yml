@@ -16,12 +16,12 @@ on:
       run_tests:
         description: 'Run tests'
         required: false
-        default: 'true'
+        default: true
         type: boolean
       run_build:
         description: 'Build Android APK'
         required: false
-        default: 'true'
+        default: true
         type: boolean
 
 jobs:
@@ -57,12 +57,6 @@ jobs:
         working-directory: frontend/valuables2
         run: flutter test --coverage
       
-      - name: Upload coverage to GitHub
-        uses: actions/upload-artifact@v4
-        with:
-          name: coverage-report
-          path: frontend/valuables2/coverage/lcov.info
-          
   build-android:
     name: Build Android APK
     runs-on: ubuntu-latest
@@ -97,9 +91,3 @@ jobs:
       - name: Build Android APK
         working-directory: frontend/valuables2
         run: flutter build apk --debug
-      
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: android-apk
-          path: frontend/valuables2/build/app/outputs/flutter-apk/app-debug.apk
