@@ -24,9 +24,5 @@ A clear and concise description of what you expected to happen.
 **Screenshots**
 If applicable, add screenshots to help explain your problem.
 
-**Branch Name**
-List the branch and what commit you are on
-
-
 **Additional context**
 Add any other context about the problem here.
