@@ -44,10 +44,10 @@ void main() {
     expect(find.byType(ChatScreen), findsOneWidget);
   });
 
-  testWidgets('ChatScreen builds', (WidgetTester tester) async {
-    await tester.pumpWidget(const MaterialApp(home: ChatScreen()));
-    expect(find.byType(ChatScreen), findsOneWidget);
-  });
+  // testWidgets('ChatScreen builds', (WidgetTester tester) async {
+  //   await tester.pumpWidget(const MaterialApp(home: ChatScreen()));
+  //   expect(find.byType(ChatScreen), findsOneWidget);
+  // });
 
   testWidgets('MapScreen builds', (WidgetTester tester) async {
     await tester.pumpWidget(const MaterialApp(home: MapScreen()));
