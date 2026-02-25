@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'screens/login/login_screen.dart';
 import 'services/supabase_service.dart';
+import 'package:provider/provider.dart';
 
 // this function establishes the connection with Supabase
 // it takes in the Supabase project URL and anonKey
@@ -17,7 +18,12 @@ void main() async {
     url: dotenv.env['SUPABASE_URL']!,
     anonKey: dotenv.env['SUPABASE_ANON_KEY']!,
   );
-  runApp(const MyApp());
+  runApp(
+    Provider<SupabaseService>(
+      create: (_) => SupabaseService(),
+      child: const MyApp(),
+    ),
+  );
 }
 
 // This is the main widget of the app; it initilaizes it
@@ -30,7 +36,7 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-      final supabaseService = SupabaseService();
+      final supabaseService = context.read<SupabaseService>();;
 
     return MaterialApp(
       title: 'Valuables App',

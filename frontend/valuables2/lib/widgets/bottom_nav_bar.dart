@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import '../screens/add_item/add_item_screen.dart';
 import '../screens/home/home_screen.dart';
 import '../screens/map/map_screen.dart';
-import '../screens/chat/chat_screen.dart';
+import '../screens/chat/chat_list_screen.dart';
 import '../screens/profile/profile_screen.dart';
 
 class BottomNav extends StatefulWidget {
@@ -21,7 +21,7 @@ class _BottomNavState extends State<BottomNav> {
     HomeScreen(),
     AddItemScreen(),
     MapScreen(),
-    ChatScreen(),
+    ChatListScreen(),
     ProfileScreen(),
   ];
 
