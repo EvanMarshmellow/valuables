@@ -6,6 +6,9 @@ import 'package:valuables2/screens/home/home_screen.dart';
 import 'package:valuables2/screens/add_item/add_item_screen.dart';
 import 'package:valuables2/screens/chat/chat_screen.dart';
 import 'package:valuables2/screens/map/map_screen.dart';
+import 'package:valuables2/screens/chat/chat_list_screen.dart';
+
+
 
 void main() {
   setUpAll(() async {
@@ -37,9 +40,14 @@ void main() {
   });
 
   testWidgets('ChatScreen builds', (WidgetTester tester) async {
-    await tester.pumpWidget(const MaterialApp(home: ChatScreen()));
+    await tester.pumpWidget(const MaterialApp(home: ChatListScreen()));
     expect(find.byType(ChatScreen), findsOneWidget);
   });
+
+  // testWidgets('ChatScreen builds', (WidgetTester tester) async {
+  //   await tester.pumpWidget(const MaterialApp(home: ChatScreen()));
+  //   expect(find.byType(ChatScreen), findsOneWidget);
+  // });
 
   testWidgets('MapScreen builds', (WidgetTester tester) async {
     await tester.pumpWidget(const MaterialApp(home: MapScreen()));

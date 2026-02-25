@@ -93,3 +93,8 @@ To checkout the beta version of our app run this command
 ``` bash
 git checkout v1.0.0-beta
 ```
+## Gamma Release
+To checkout the beta version of our app run this command
+``` bash
+git checkout gamma-release
+```

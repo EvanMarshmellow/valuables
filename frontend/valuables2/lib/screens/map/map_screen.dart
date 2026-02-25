@@ -1,3 +1,5 @@
+// this file creates the map screen on our app with
+// markers from Supabase, location tracking, and search functionality
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';

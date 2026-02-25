@@ -3,6 +3,8 @@ import '../models/found_item.dart';
 import '../models/lost_item.dart';
 import '../models/user.dart' as models;
 import '../models/claim.dart';
+import 'package:flutter/material.dart';
+import '../screens/chat/message.dart';
 
 class SupabaseService {
   final SupabaseClient _client;
@@ -49,7 +51,7 @@ class SupabaseService {
       .select()
       .eq('id', userId)
       .maybeSingle();
-    
+
     if (response == null) return null;
     return models.User.fromJson(response);
   }
@@ -57,7 +59,7 @@ class SupabaseService {
   // Update username
   Future<void> updateUsername(String newUsername) async {
     if (!isLoggedIn) throw Exception('Not logged in');
-    
+
     await _client.from('users').update({
       'username': newUsername.trim().toLowerCase(),
     }).eq('id', currentUserId!);
@@ -70,7 +72,7 @@ class SupabaseService {
     required bool serviceOn,
   }) async {
     if (!isLoggedIn) throw Exception('Not logged in');
-    
+
     await _client.from('users').update({
       'x_coord': lat,
       'y_coord': lng,
@@ -81,7 +83,7 @@ class SupabaseService {
   // Update online status
   Future<void> updateOnlineStatus(bool isOnline) async {
     if (!isLoggedIn) throw Exception('Not logged in');
-    
+
     await _client.from('users').update({
       'is_online': isOnline,
     }).eq('id', currentUserId!);
@@ -278,5 +280,85 @@ class SupabaseService {
     await _client.from(table).update({
       'status': status,
     }).eq('id', itemId);
+  }
+  
+  Future<List<Map<String, dynamic>>> fetchRecentChats() async {
+    if (!isLoggedIn) return [];
+
+    // 1. Fetch messages and JOIN the users table for both sender and receiver
+    final response = await _client
+        .from('message')
+        .select('''
+        *,
+        sender:user_from ( username ),
+        receiver:user_to ( username )
+      ''')
+        .or('user_from.eq.$currentUserId,user_to.eq.$currentUserId')
+        .order('created_at', ascending: false);
+
+    final List<dynamic> data = response;
+
+    // 2. Filter in Dart to only keep the LATEST message for each conversation partner
+    final Map<String, Map<String, dynamic>> latestMessages = {};
+
+    for (var message in data) {
+      final otherId = message['user_from'] == currentUserId
+          ? message['user_to']
+          : message['user_from'];
+
+      // Because we ordered by created_at DESC, the first time we see
+      // an ID, it is the most recent message.
+      if (!latestMessages.containsKey(otherId)) {
+        latestMessages[otherId] = message;
+      }
+    }
+
+    return latestMessages.values.toList();
+  }
+
+  /// Streams messages between the current user and a specific receiver.
+  Stream<List<Message>> getMessages(String receiverId) {
+    return _client
+        .from('message')
+        .stream(primaryKey: ['id'])
+        .order('created_at', ascending: true)
+        .map((maps) {
+      return maps
+          .map((item) => Message.fromJson(item, currentUserId!))
+          .where((m) =>
+      (m.userFrom == currentUserId && m.userTo == receiverId) ||
+          (m.userFrom == receiverId && m.userTo == currentUserId)
+      )
+          .toList();
+    });
+  }
+
+  /// Saves a message to a specific receiver.
+  /// No longer uses _getUserTo(); receiverId is now required.
+  Future<void> saveMessage(String content, {required String receiverId}) async {
+    if (!isLoggedIn) throw Exception('Must be logged in to send messages');
+
+    final message = Message.create(
+        content: content,
+        userFrom: currentUserId!,
+        userTo: receiverId
+    );
+
+    await _client.from('message').insert(message.toMap());
+  }
+
+  Future<void> markAsRead(String messageId) async {
+    await _client
+        .from('message')
+        .update({'mark_as_read': true})
+        .eq('id', messageId);
+  }
+
+  Stream<void> streamRecentChats() {
+    return _client
+        .from('message')
+        .stream(primaryKey: ['id'])
+    // We don't care about the data here, just that SOMETHING changed
+        .map((event) => null);
   }
 }

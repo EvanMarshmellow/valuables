@@ -118,7 +118,7 @@
 //   }
 // }
 
-// lib/widgets/lost_items_list.dart
+// this file creates the list of lost items on the homescreen
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../models/lost_item.dart';
