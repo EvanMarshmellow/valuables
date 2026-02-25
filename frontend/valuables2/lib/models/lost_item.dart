@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 class LostItem {
   final String id;
   final String userId;
@@ -58,7 +60,7 @@ class LostItem {
   // }
 
   factory LostItem.fromJson(Map<String, dynamic> json) {
-    print(json); // Debug: log the raw JSON to identify nulls
+    debugPrint(json.toString()); // Debug: log the raw JSON to identify nulls
 
     return LostItem(
       id: json['id'] ?? '',
