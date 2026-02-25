@@ -3,7 +3,7 @@ import '../models/found_item.dart';
 import '../models/lost_item.dart';
 import '../models/user.dart' as models;
 import '../models/claim.dart';
-import 'package:flutter/material.dart';
+// import 'package:flutter/material.dart'; 
 import '../screens/chat/message.dart';
 
 class SupabaseService {
@@ -359,6 +359,6 @@ class SupabaseService {
         .from('message')
         .stream(primaryKey: ['id'])
     // We don't care about the data here, just that SOMETHING changed
-        .map((event) => null);
+        .map((_) {});
   }
 }
