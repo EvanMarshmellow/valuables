@@ -283,6 +283,21 @@ class SupabaseService {
     }).eq('id', claimId);
   }
 
+  Future<Claim?> getApprovedClaimBetween(String otherUserId) async {
+    if (!isLoggedIn) return null;
+
+    final response = await _client
+        .from('claims')
+        .select()
+        .eq('poster_id', currentUserId!)
+        .eq('claimant_id', otherUserId)
+        .eq('status', 'approved')
+        .maybeSingle();
+
+    if (response == null) return null;
+    return Claim.fromJson(response);
+  }
+
   // Verify security answers
   bool verifySecurityAnswers(
     List<Map<String, String>> correctAnswers,
