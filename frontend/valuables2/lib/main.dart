@@ -36,7 +36,7 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-      final supabaseService = context.read<SupabaseService>();;
+      final supabaseService = context.read<SupabaseService>();
 
     return MaterialApp(
       title: 'Valuables App',
