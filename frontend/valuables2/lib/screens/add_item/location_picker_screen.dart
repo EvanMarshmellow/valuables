@@ -45,7 +45,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
       }
 
       final pos = await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.high,
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high)
       );
       final loc = LatLng(pos.latitude, pos.longitude);
       setState(() => _selectedPoint = loc);

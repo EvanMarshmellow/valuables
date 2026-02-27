@@ -4,7 +4,7 @@ import '../../services/supabase_service.dart';
 import 'chat_screen.dart';
 
 class ChatListScreen extends StatefulWidget {
-  const ChatListScreen({Key? key}) : super(key: key);
+  const ChatListScreen({super.key});
 
   @override
   State<ChatListScreen> createState() => _ChatListScreenState();
@@ -98,10 +98,11 @@ class _ChatListScreenState extends State<ChatListScreen> {
                       if (isUnread) {
                         await supabase.markAsRead(chat['id']);
                       }
+                      if (!context.mounted) return;
 
                       // 2. Navigate to Chat Screen
-                      await Navigator.push(
-                        context,
+                      final navigator = Navigator.of(context);
+                      await navigator.push(
                         MaterialPageRoute(
                           builder: (context) => ChatScreen(
                             receiverId: otherUserId,

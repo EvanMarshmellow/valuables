@@ -5,7 +5,7 @@ import 'message.dart'; // Ensure this points to your Message model
 
 class MarkAsRead extends StatelessWidget {
   final Message message;
-  const MarkAsRead({Key? key, required this.message}) : super(key: key);
+  const MarkAsRead({super.key, required this.message});
 
   final _markRead = const Icon(
     Icons.mark_chat_read,
