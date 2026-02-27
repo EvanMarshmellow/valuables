@@ -15,7 +15,7 @@ class ChatScreen extends StatefulWidget {
   final String? posterId;
 
   const ChatScreen({
-    Key? key,
+    super.key,
     required this.receiverId,
     required this.receiverName,
     this.claim,
@@ -23,7 +23,7 @@ class ChatScreen extends StatefulWidget {
     this.itemId,
     this.itemType,
     this.posterId,
-  }) : super(key: key);
+  });
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
