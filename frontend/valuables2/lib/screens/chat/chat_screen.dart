@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../services/supabase_service.dart';
+// TODO: Uncomment when integrating claim review banner into chat:
+// import '../../widgets/claim_review_banner.dart';
 import 'message.dart';
 import 'chat_bubble.dart';
 
@@ -55,9 +57,16 @@ class _ChatScreenState extends State<ChatScreen> {
       appBar: AppBar(
         // Dynamic title based on who you're chatting with
         title: Text(widget.receiverName),
+        // TODO: Add verify button to appBar actions when claim is verified:
+        // actions: [
+        //   if (_currentClaim != null && _currentClaim!.status == 'verified')
+        //     IconButton(
+        //       icon: const Icon(Icons.verified, color: Colors.green),
+        //       onPressed: () { /* Already verified indicator */ },
+        //     ),
+        // ],
       ),
-      body: StreamBuilder<List<Message>>(
-        // FIX: Pass widget.receiverId so the stream filters correctly
+      body: StreamBuilder<List<Message>>(        // FIX: Pass widget.receiverId so the stream filters correctly
         stream: supabaseService.getMessages(widget.receiverId),
         builder: (context, snapshot) {
           if (snapshot.hasError) {
@@ -74,6 +83,24 @@ class _ChatScreenState extends State<ChatScreen> {
             padding: const EdgeInsets.all(8.0),
             child: Column(
               children: [
+                // TODO: Add ClaimReviewBanner here to show pending claims
+                // at the top of the chat. Fetch claims for this conversation:
+                //
+                // FutureBuilder<List<Claim>>(
+                //   future: supabaseService.getClaimsOnMyItems(),
+                //   builder: (context, claimSnapshot) {
+                //     final claims = (claimSnapshot.data ?? [])
+                //         .where((c) => c.claimantId == widget.receiverId)
+                //         .where((c) => c.status == 'pending' || c.status == 'verified');
+                //     if (claims.isEmpty) return const SizedBox.shrink();
+                //     return ClaimReviewBanner(
+                //       claim: claims.first,
+                //       onVerified: () => setState(() {}),
+                //       onRejected: () => setState(() {}),
+                //       onRevoked: () => setState(() {}),
+                //     );
+                //   },
+                // ),
                 Expanded(
                   child: messages.isEmpty
                       ? const Center(child: Text('No messages yet. Say hi!'))

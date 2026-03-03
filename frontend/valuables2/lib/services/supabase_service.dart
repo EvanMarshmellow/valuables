@@ -94,6 +94,7 @@ class SupabaseService {
     final response = await _client
         .from('found_item_pin')
         .select()
+        .neq('status', 'verified')
         .order('created_at', ascending: false);
 
     return (response as List)
@@ -133,6 +134,7 @@ class SupabaseService {
     final response = await _client
         .from('lost_item_pin')
         .select()
+        .neq('status', 'verified')
         .order('date_posted', ascending: false);
 
     return (response as List).map((item) => LostItem.fromJson(item)).toList();
@@ -218,15 +220,37 @@ class SupabaseService {
     return (response as List).map((json) => Claim.fromJson(json)).toList();
   }
 
-  // Approve a claim (only poster can do this)
-  Future<void> approveClaim(String claimId) async {
+  // Verify a claim (only poster can do this)
+  Future<void> verifyClaim(String claimId) async {
     if (!isLoggedIn) throw Exception('Must be logged in');
 
     await _client.from('claims').update({
-      'status': 'approved',
+      'status': 'verified',
       'updated_at': DateTime.now().toIso8601String(),
       'resolved_at': DateTime.now().toIso8601String(),
     }).eq('id', claimId);
+  }
+
+  // Revoke verification on a claim (only poster can do this)
+  // Sets claim back to pending and item back to active
+  Future<void> revokeVerification({
+    required String claimId,
+    required String itemId,
+    required String itemType,
+  }) async {
+    if (!isLoggedIn) throw Exception('Must be logged in');
+
+    await _client.from('claims').update({
+      'status': 'pending',
+      'updated_at': DateTime.now().toIso8601String(),
+      'resolved_at': null,
+    }).eq('id', claimId);
+
+    await updateItemStatus(
+      itemId: itemId,
+      itemType: itemType,
+      status: 'active',
+    );
   }
 
   // Reject a claim (only poster can do this)

@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../models/found_item.dart';
+// TODO: Import for claim button integration:
+// import '../../widgets/security_question_dialog.dart';
 
 class FoundItemsList extends StatelessWidget {
   const FoundItemsList({super.key});
@@ -10,6 +12,7 @@ class FoundItemsList extends StatelessWidget {
     final response = await Supabase.instance.client
         .from('found_item_pin')
         .select()
+        .neq('status', 'verified')
         .order('created_at', ascending: false)
         .limit(10);
 
@@ -88,6 +91,35 @@ class FoundItemsList extends StatelessWidget {
                                   fontSize: 10, color: Colors.grey),
                             ),
                           ),
+                          // TODO: Add a Claim button at the bottom of each card.
+                          // When tapped, show the SecurityQuestionDialog:
+                          //
+                          // Padding(
+                          //   padding: const EdgeInsets.symmetric(horizontal: 8),
+                          //   child: SizedBox(
+                          //     width: double.infinity,
+                          //     child: ElevatedButton(
+                          //       onPressed: () async {
+                          //         final question = (item.securityQuestions.isNotEmpty)
+                          //             ? (item.securityQuestions.first is Map
+                          //                 ? item.securityQuestions.first['question'] ?? ''
+                          //                 : item.securityQuestions.first.toString())
+                          //             : '';
+                          //         final claimed = await SecurityQuestionDialog.show(
+                          //           context: context,
+                          //           itemId: item.id,
+                          //           itemType: 'found',
+                          //           posterId: item.userId,
+                          //           securityQuestion: question,
+                          //         );
+                          //         if (claimed == true) {
+                          //           // Navigate to chat with item.userId
+                          //         }
+                          //       },
+                          //       child: const Text('Claim'),
+                          //     ),
+                          //   ),
+                          // ),
                         ],
                       ),
                     ),
