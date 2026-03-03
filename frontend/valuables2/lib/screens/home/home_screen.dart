@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../claims/item_detail_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -13,39 +14,56 @@ class _HomeScreenState extends State<HomeScreen> {
   String _searchQuery = '';
 
   static const List<Map<String, dynamic>> _categories = [
-    {'label': 'All',      'icon': Icons.grid_view},
-    {'label': 'Keys',     'icon': Icons.key},
-    {'label': 'Wallet',   'icon': Icons.account_balance_wallet},
-    {'label': 'Phone',    'icon': Icons.phone_android},
-    {'label': 'Laptop',   'icon': Icons.laptop},
+    {'label': 'All', 'icon': Icons.grid_view},
+    {'label': 'Keys', 'icon': Icons.key},
+    {'label': 'Wallet', 'icon': Icons.account_balance_wallet},
+    {'label': 'Phone', 'icon': Icons.phone_android},
+    {'label': 'Laptop', 'icon': Icons.laptop},
     {'label': 'Backpack', 'icon': Icons.backpack},
-    {'label': 'Glasses',  'icon': Icons.remove_red_eye},
-    {'label': 'Watch',    'icon': Icons.watch},
+    {'label': 'Glasses', 'icon': Icons.remove_red_eye},
+    {'label': 'Watch', 'icon': Icons.watch},
     {'label': 'Clothing', 'icon': Icons.checkroom},
-    {'label': 'Other',    'icon': Icons.category},
+    {'label': 'Other', 'icon': Icons.category},
   ];
 
   Future<List<Map<String, dynamic>>> _fetchItems() async {
     final foundRes = await Supabase.instance.client
         .from('found_item_pin')
         .select()
+        .eq('status', 'active')
         .order('created_at', ascending: false)
         .limit(20);
 
     final lostRes = await Supabase.instance.client
         .from('lost_item_pin')
         .select()
+        .eq('status', 'active')
         .order('created_at', ascending: false)
         .limit(20);
 
-    final found = (foundRes as List).map((e) =>
-        <String, dynamic>{...(e as Map<String, dynamic>), '_table': 'found'}).toList();
-    final lost  = (lostRes  as List).map((e) =>
-        <String, dynamic>{...(e as Map<String, dynamic>), '_table': 'lost'}).toList();
+    final found = (foundRes as List)
+        .map(
+          (e) => <String, dynamic>{
+            ...(e as Map<String, dynamic>),
+            '_table': 'found',
+          },
+        )
+        .toList();
+    final lost = (lostRes as List)
+        .map(
+          (e) => <String, dynamic>{
+            ...(e as Map<String, dynamic>),
+            '_table': 'lost',
+          },
+        )
+        .toList();
 
     final all = [...found, ...lost];
-    all.sort((a, b) =>
-        DateTime.parse(b['created_at']).compareTo(DateTime.parse(a['created_at'])));
+    all.sort(
+      (a, b) => DateTime.parse(
+        b['created_at'],
+      ).compareTo(DateTime.parse(a['created_at'])),
+    );
     return all;
   }
 
@@ -53,9 +71,11 @@ class _HomeScreenState extends State<HomeScreen> {
     return items.where((item) {
       final type = (item['item_type'] as String? ?? '').toLowerCase();
       final desc = (item['item_description'] as String? ?? '').toLowerCase();
-      final matchCat = _selectedCategory == 'All' ||
+      final matchCat =
+          _selectedCategory == 'All' ||
           type.contains(_selectedCategory.toLowerCase());
-      final matchSearch = _searchQuery.isEmpty ||
+      final matchSearch =
+          _searchQuery.isEmpty ||
           type.contains(_searchQuery.toLowerCase()) ||
           desc.contains(_searchQuery.toLowerCase());
       return matchCat && matchSearch;
@@ -87,7 +107,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 10,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.grey.shade100,
                         borderRadius: BorderRadius.circular(30),
@@ -105,7 +128,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                 isDense: true,
                                 contentPadding: EdgeInsets.zero,
                               ),
-                              onChanged: (val) => setState(() => _searchQuery = val),
+                              onChanged: (val) =>
+                                  setState(() => _searchQuery = val),
                             ),
                           ),
                         ],
@@ -126,28 +150,45 @@ class _HomeScreenState extends State<HomeScreen> {
                         final cat = _categories[i];
                         final selected = _selectedCategory == cat['label'];
                         return GestureDetector(
-                          onTap: () => setState(() => _selectedCategory = cat['label'] as String),
+                          onTap: () => setState(
+                            () => _selectedCategory = cat['label'] as String,
+                          ),
                           child: Container(
-                            margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                            margin: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 6,
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 6,
+                            ),
                             decoration: BoxDecoration(
                               color: selected ? Colors.black : Colors.white,
                               borderRadius: BorderRadius.circular(20),
                               border: Border.all(
-                                  color: selected ? Colors.black : Colors.grey.shade300),
+                                color: selected
+                                    ? Colors.black
+                                    : Colors.grey.shade300,
+                              ),
                             ),
                             child: Row(
                               children: [
-                                Icon(cat['icon'] as IconData,
-                                    size: 14,
-                                    color: selected ? Colors.white : Colors.black),
+                                Icon(
+                                  cat['icon'] as IconData,
+                                  size: 14,
+                                  color: selected ? Colors.white : Colors.black,
+                                ),
                                 const SizedBox(width: 5),
-                                Text(cat['label'] as String,
-                                    style: TextStyle(
-                                      color: selected ? Colors.white : Colors.black,
-                                      fontWeight: FontWeight.w500,
-                                      fontSize: 13,
-                                    )),
+                                Text(
+                                  cat['label'] as String,
+                                  style: TextStyle(
+                                    color: selected
+                                        ? Colors.white
+                                        : Colors.black,
+                                    fontWeight: FontWeight.w500,
+                                    fontSize: 13,
+                                  ),
+                                ),
                               ],
                             ),
                           ),
@@ -167,103 +208,124 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: Center(child: Text('Error loading items')),
                   )
                 else
-                  Builder(builder: (context) {
-                    final items = _filter(snapshot.data ?? []);
-                    if (items.isEmpty) {
-                      return const SliverFillRemaining(
-                        child: Center(child: Text('No items found')),
-                      );
-                    }
-                    return SliverList(
-                      delegate: SliverChildBuilderDelegate(
-                        (context, index) {
+                  Builder(
+                    builder: (context) {
+                      final items = _filter(snapshot.data ?? []);
+                      if (items.isEmpty) {
+                        return const SliverFillRemaining(
+                          child: Center(child: Text('No items found')),
+                        );
+                      }
+                      return SliverList(
+                        delegate: SliverChildBuilderDelegate((context, index) {
                           final item = items[index];
                           final isFound = item['_table'] == 'found';
                           final imageUrl = item['image_url'] as String?;
 
-                          return Padding(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 16, vertical: 12),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                // Card image
-                                Stack(
-                                  children: [
-                                    ClipRRect(
-                                      borderRadius: BorderRadius.circular(12),
-                                      child: imageUrl != null && imageUrl.isNotEmpty
-                                          ? Image.network(
-                                              imageUrl,
-                                              height: 220,
-                                              width: double.infinity,
-                                              fit: BoxFit.cover,
-                                              errorBuilder: (context, e, st) =>
-                                                  _imagePlaceholder(),
-                                            )
-                                          : _imagePlaceholder(),
-                                    ),
-                                    // Found / Lost badge
-                                    Positioned(
-                                      top: 12,
-                                      left: 12,
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 10, vertical: 4),
-                                        decoration: BoxDecoration(
-                                          color: isFound
-                                              ? Colors.green.shade600
-                                              : Colors.red.shade600,
-                                          borderRadius: BorderRadius.circular(20),
-                                        ),
-                                        child: Text(
-                                          isFound ? 'Found' : 'Lost',
-                                          style: const TextStyle(
+                          return GestureDetector(
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => ItemDetailScreen(item: item),
+                              ),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 12,
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  // Card image
+                                  Stack(
+                                    children: [
+                                      ClipRRect(
+                                        borderRadius: BorderRadius.circular(12),
+                                        child:
+                                            imageUrl != null &&
+                                                imageUrl.isNotEmpty
+                                            ? Image.network(
+                                                imageUrl,
+                                                height: 220,
+                                                width: double.infinity,
+                                                fit: BoxFit.cover,
+                                                errorBuilder:
+                                                    (context, e, st) =>
+                                                        _imagePlaceholder(),
+                                              )
+                                            : _imagePlaceholder(),
+                                      ),
+                                      // Found / Lost badge
+                                      Positioned(
+                                        top: 12,
+                                        left: 12,
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                            vertical: 4,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: isFound
+                                                ? Colors.green.shade600
+                                                : Colors.red.shade600,
+                                            borderRadius: BorderRadius.circular(
+                                              20,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            isFound ? 'Found' : 'Lost',
+                                            style: const TextStyle(
                                               color: Colors.white,
                                               fontSize: 12,
-                                              fontWeight: FontWeight.w600),
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 8),
-                                // Item type + time
-                                Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text(
-                                      item['item_type'] ?? 'Unknown',
-                                      style: const TextStyle(
+                                    ],
+                                  ),
+                                  const SizedBox(height: 8),
+                                  // Item type + time
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        item['item_type'] ?? 'Unknown',
+                                        style: const TextStyle(
                                           fontWeight: FontWeight.bold,
-                                          fontSize: 15),
-                                    ),
-                                    Text(
-                                      _timeAgo(item['created_at']),
-                                      style: TextStyle(
+                                          fontSize: 15,
+                                        ),
+                                      ),
+                                      Text(
+                                        _timeAgo(item['created_at']),
+                                        style: TextStyle(
                                           color: Colors.grey.shade600,
-                                          fontSize: 13),
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 2),
+                                  // Description
+                                  Text(
+                                    item['item_description'] ?? '',
+                                    style: TextStyle(
+                                      color: Colors.grey.shade600,
+                                      fontSize: 13,
                                     ),
-                                  ],
-                                ),
-                                const SizedBox(height: 2),
-                                // Description
-                                Text(
-                                  item['item_description'] ?? '',
-                                  style: TextStyle(
-                                      color: Colors.grey.shade600, fontSize: 13),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ],
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
+                              ),
                             ),
                           );
-                        },
-                        childCount: items.length,
-                      ),
-                    );
-                  }),
+                        }, childCount: items.length),
+                      );
+                    },
+                  ),
               ],
             );
           },

@@ -1,20 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../services/supabase_service.dart';
-// TODO: Uncomment when integrating claim review banner into chat:
-// import '../../widgets/claim_review_banner.dart';
+import '../../models/claim.dart';
 import 'message.dart';
 import 'chat_bubble.dart';
 
 class ChatScreen extends StatefulWidget {
   final String receiverId;
   final String receiverName;
+  final Claim? claim;
+  final String? itemContext;
+  final String? itemId;
+  final String? itemType;
+  final String? posterId;
 
   const ChatScreen({
-    Key? key,
+    super.key,
     required this.receiverId,
-    required this.receiverName
-  }) : super(key: key);
+    required this.receiverName,
+    this.claim,
+    this.itemContext,
+    this.itemId,
+    this.itemType,
+    this.posterId,
+  });
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -23,6 +32,54 @@ class ChatScreen extends StatefulWidget {
 class _ChatScreenState extends State<ChatScreen> {
   final _formKey = GlobalKey<FormState>();
   final _msgController = TextEditingController();
+  bool _handoffDone = false;
+  bool _claimSubmitted = false;
+  bool _submittingClaim = false;
+
+  // Loaded from DB on init — persists even if user closes and reopens chat
+  Claim? _activeClaim;
+  bool _loadingClaim = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _activeClaim = widget.claim;
+    _loadApprovedClaim();
+  }
+
+  Future<void> _loadApprovedClaim() async {
+    // If claim was passed in directly, use it
+    if (_activeClaim != null) {
+      setState(() => _loadingClaim = false);
+      return;
+    }
+    // Otherwise check DB for an approved claim between these two users
+    try {
+      final service = context.read<SupabaseService>();
+      final claim = await service.getApprovedClaimBetween(widget.receiverId);
+      if (mounted) {
+        setState(() {
+          _activeClaim = claim;
+          _loadingClaim = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _loadingClaim = false);
+    }
+  }
+
+  bool get _isPoster =>
+      _activeClaim != null &&
+      _activeClaim!.posterId ==
+          context.read<SupabaseService>().currentUserId;
+
+  bool get _canSubmitClaim =>
+      widget.itemId != null &&
+      widget.itemType != null &&
+      widget.posterId != null &&
+      _activeClaim == null &&
+      !_claimSubmitted &&
+      context.read<SupabaseService>().currentUserId != widget.posterId;
 
   Future<void> _submit(SupabaseService supabaseService) async {
     final text = _msgController.text.trim();
@@ -31,7 +88,6 @@ class _ChatScreenState extends State<ChatScreen> {
     if (_formKey.currentState?.validate() ?? false) {
       _msgController.clear();
       try {
-        // Correctly passing the receiverId from the widget properties
         await supabaseService.saveMessage(text, receiverId: widget.receiverId);
       } catch (e) {
         if (mounted) {
@@ -40,6 +96,173 @@ class _ChatScreenState extends State<ChatScreen> {
           );
         }
       }
+    }
+  }
+
+  Future<void> _submitClaimFromChat(SupabaseService service) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Submit Claim'),
+        content: Text(
+          'Submit a claim for this ${widget.itemContext ?? 'item'}? '
+          'The poster will review it and can approve or reject.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.black,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Submit Claim'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
+    setState(() => _submittingClaim = true);
+
+    try {
+      await service.submitClaim(
+        itemId: widget.itemId!,
+        itemType: widget.itemType!,
+        posterId: widget.posterId!,
+      );
+
+      if (!mounted) return;
+      setState(() {
+        _claimSubmitted = true;
+        _submittingClaim = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Claim submitted! The poster will review it.'),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        setState(() => _submittingClaim = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+        );
+      }
+    }
+  }
+
+  Future<void> _onGotItemBack(SupabaseService service) async {
+    final rating = await _showRatingDialog();
+    if (rating == null) return;
+
+    try {
+      await service.submitRating(
+        claimId: _activeClaim!.id,
+        ratedUserId: _activeClaim!.claimantId,
+        rating: rating,
+      );
+      await service.resolveClaim(_activeClaim!.id);
+      await service.updateItemStatus(
+        itemId: _activeClaim!.itemId,
+        itemType: _activeClaim!.itemType,
+        status: 'resolved',
+      );
+
+      if (!mounted) return;
+      setState(() => _handoffDone = true);
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Item marked as returned. Thanks for using UW Valuables!'),
+          backgroundColor: Colors.green,
+        ),
+      );
+
+      Navigator.pop(context);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+        );
+      }
+    }
+  }
+
+  Future<int?> _showRatingDialog() async {
+    int selectedRating = 5;
+
+    return await showDialog<int>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Rate the Claimant'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'How was your experience with @${widget.receiverName}?',
+                style: TextStyle(color: Colors.grey.shade600, fontSize: 14),
+              ),
+              const SizedBox(height: 20),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(5, (i) {
+                  final star = i + 1;
+                  return GestureDetector(
+                    onTap: () => setDialogState(() => selectedRating = star),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Icon(
+                        star <= selectedRating ? Icons.star : Icons.star_border,
+                        color: Colors.amber,
+                        size: 36,
+                      ),
+                    ),
+                  );
+                }),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                _ratingLabel(selectedRating),
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, null),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(context, selectedRating),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.black,
+                foregroundColor: Colors.white,
+              ),
+              child: const Text('Submit & Confirm'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _ratingLabel(int rating) {
+    switch (rating) {
+      case 1: return 'Poor';
+      case 2: return 'Fair';
+      case 3: return 'Good';
+      case 4: return 'Great';
+      case 5: return 'Excellent!';
+      default: return '';
     }
   }
 
@@ -55,24 +278,62 @@ class _ChatScreenState extends State<ChatScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        // Dynamic title based on who you're chatting with
         title: Text(widget.receiverName),
-        // TODO: Add verify button to appBar actions when claim is verified:
-        // actions: [
-        //   if (_currentClaim != null && _currentClaim!.status == 'verified')
-        //     IconButton(
-        //       icon: const Icon(Icons.verified, color: Colors.green),
-        //       onPressed: () { /* Already verified indicator */ },
-        //     ),
-        // ],
+        actions: [
+          if (_loadingClaim)
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16),
+              child: Center(
+                child: SizedBox(
+                  width: 16, height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              ),
+            )
+          else ...[
+            // Claim Item button (no security questions path)
+            if (_canSubmitClaim)
+              _submittingClaim
+                  ? const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 16),
+                      child: Center(
+                        child: SizedBox(
+                          width: 20, height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      ),
+                    )
+                  : TextButton.icon(
+                      onPressed: () => _submitClaimFromChat(supabaseService),
+                      icon: const Icon(Icons.assignment_turned_in_outlined,
+                          color: Colors.black),
+                      label: const Text(
+                        'Claim Item',
+                        style: TextStyle(
+                            color: Colors.black, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+            // Got Item Back button — shows whenever there's an approved claim,
+            // even if the user closed and reopened the chat
+            if (_activeClaim != null && _isPoster && !_handoffDone)
+              TextButton.icon(
+                onPressed: () => _onGotItemBack(supabaseService),
+                icon: const Icon(Icons.check_circle_outline, color: Colors.green),
+                label: const Text(
+                  'Got Item Back',
+                  style: TextStyle(
+                      color: Colors.green, fontWeight: FontWeight.w600),
+                ),
+              ),
+          ],
+        ],
       ),
-      body: StreamBuilder<List<Message>>(        // FIX: Pass widget.receiverId so the stream filters correctly
+      body: StreamBuilder<List<Message>>(
         stream: supabaseService.getMessages(widget.receiverId),
         builder: (context, snapshot) {
           if (snapshot.hasError) {
             return Center(child: Text('Error: ${snapshot.error}'));
           }
-
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
           }
@@ -83,38 +344,85 @@ class _ChatScreenState extends State<ChatScreen> {
             padding: const EdgeInsets.all(8.0),
             child: Column(
               children: [
-                // TODO: Add ClaimReviewBanner here to show pending claims
-                // at the top of the chat. Fetch claims for this conversation:
-                //
-                // FutureBuilder<List<Claim>>(
-                //   future: supabaseService.getClaimsOnMyItems(),
-                //   builder: (context, claimSnapshot) {
-                //     final claims = (claimSnapshot.data ?? [])
-                //         .where((c) => c.claimantId == widget.receiverId)
-                //         .where((c) => c.status == 'pending' || c.status == 'verified');
-                //     if (claims.isEmpty) return const SizedBox.shrink();
-                //     return ClaimReviewBanner(
-                //       claim: claims.first,
-                //       onVerified: () => setState(() {}),
-                //       onRejected: () => setState(() {}),
-                //       onRevoked: () => setState(() {}),
-                //     );
-                //   },
-                // ),
+                // Item context banner
+                if (widget.itemContext != null)
+                  Container(
+                    width: double.infinity,
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: Colors.blue.shade50,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Colors.blue.shade100),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.inventory_2_outlined,
+                            color: Colors.blue.shade600, size: 16),
+                        const SizedBox(width: 8),
+                        Text(
+                          'About: ${widget.itemContext}',
+                          style: TextStyle(
+                              fontSize: 13,
+                              color: Colors.blue.shade800,
+                              fontWeight: FontWeight.w500),
+                        ),
+                        if (_claimSubmitted) ...[
+                          const Spacer(),
+                          Icon(Icons.check_circle,
+                              color: Colors.green.shade600, size: 16),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Claim submitted',
+                            style: TextStyle(
+                                fontSize: 12, color: Colors.green.shade700),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+
+                // Handoff banner
+                if (_activeClaim != null && _isPoster && !_handoffDone)
+                  Container(
+                    width: double.infinity,
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: Colors.green.shade50,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Colors.green.shade200),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.info_outline,
+                            color: Colors.green.shade700, size: 16),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Coordinate a pickup spot, then tap "Got Item Back" once it\'s returned.',
+                            style: TextStyle(
+                                fontSize: 12, color: Colors.green.shade800),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
                 Expanded(
                   child: messages.isEmpty
                       ? const Center(child: Text('No messages yet. Say hi!'))
                       : ListView.builder(
-                    reverse: true,
-                    itemCount: messages.length,
-                    itemBuilder: (context, index) {
-                      // Note: getMessages stream returns messages ASC (oldest first)
-                      // Because reverse: true is used, we need to reverse the index
-                      // to show the newest at the bottom.
-                      final message = messages[messages.length - 1 - index];
-                      return ChatBubble(message: message);
-                    },
-                  ),
+                          reverse: true,
+                          itemCount: messages.length,
+                          itemBuilder: (context, index) {
+                            final message =
+                                messages[messages.length - 1 - index];
+                            return ChatBubble(message: message);
+                          },
+                        ),
                 ),
                 SafeArea(
                   child: Padding(
@@ -141,7 +449,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 10.0)
+                const SizedBox(height: 10.0),
               ],
             ),
           );

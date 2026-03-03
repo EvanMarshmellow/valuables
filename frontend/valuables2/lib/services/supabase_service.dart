@@ -3,14 +3,14 @@ import '../models/found_item.dart';
 import '../models/lost_item.dart';
 import '../models/user.dart' as models;
 import '../models/claim.dart';
-// import 'package:flutter/material.dart'; 
+// import 'package:flutter/material.dart';
 import '../screens/chat/message.dart';
 
 class SupabaseService {
   final SupabaseClient _client;
 
-  SupabaseService({SupabaseClient? client}) 
-      : _client = client ?? Supabase.instance.client;
+  SupabaseService({SupabaseClient? client})
+    : _client = client ?? Supabase.instance.client;
 
   // Authentication Methods
   User? get currentUser => _client.auth.currentUser;
@@ -22,9 +22,7 @@ class SupabaseService {
     required String email,
     required String password,
   }) async {
-    return await _client.auth.signUp(
-      email: email, 
-      password: password);
+    return await _client.auth.signUp(email: email, password: password);
   }
 
   Future<AuthResponse> signIn({
@@ -32,8 +30,9 @@ class SupabaseService {
     required String password,
   }) async {
     return await _client.auth.signInWithPassword(
-      email: email, 
-      password: password);
+      email: email,
+      password: password,
+    );
   }
 
   Future<void> signOut() async {
@@ -47,10 +46,10 @@ class SupabaseService {
   // Fetch user profile
   Future<models.User?> getUserProfile(String userId) async {
     final response = await _client
-      .from('users')
-      .select()
-      .eq('id', userId)
-      .maybeSingle();
+        .from('users')
+        .select()
+        .eq('id', userId)
+        .maybeSingle();
 
     if (response == null) return null;
     return models.User.fromJson(response);
@@ -60,9 +59,10 @@ class SupabaseService {
   Future<void> updateUsername(String newUsername) async {
     if (!isLoggedIn) throw Exception('Not logged in');
 
-    await _client.from('users').update({
-      'username': newUsername.trim().toLowerCase(),
-    }).eq('id', currentUserId!);
+    await _client
+        .from('users')
+        .update({'username': newUsername.trim().toLowerCase()})
+        .eq('id', currentUserId!);
   }
 
   // Update location
@@ -73,20 +73,24 @@ class SupabaseService {
   }) async {
     if (!isLoggedIn) throw Exception('Not logged in');
 
-    await _client.from('users').update({
-      'x_coord': lat,
-      'y_coord': lng,
-      'location_service_on': serviceOn,
-    }).eq('id', currentUserId!);
+    await _client
+        .from('users')
+        .update({
+          'x_coord': lat,
+          'y_coord': lng,
+          'location_service_on': serviceOn,
+        })
+        .eq('id', currentUserId!);
   }
 
   // Update online status
   Future<void> updateOnlineStatus(bool isOnline) async {
     if (!isLoggedIn) throw Exception('Not logged in');
 
-    await _client.from('users').update({
-      'is_online': isOnline,
-    }).eq('id', currentUserId!);
+    await _client
+        .from('users')
+        .update({'is_online': isOnline})
+        .eq('id', currentUserId!);
   }
 
   // Found Item Methods
@@ -97,9 +101,7 @@ class SupabaseService {
         .neq('status', 'verified')
         .order('created_at', ascending: false);
 
-    return (response as List)
-        .map((json) => FoundItem.fromJson(json))
-        .toList();
+    return (response as List).map((json) => FoundItem.fromJson(json)).toList();
   }
 
   Future<void> addFoundItem(FoundItem item) async {
@@ -117,16 +119,14 @@ class SupabaseService {
     if (!isLoggedIn) {
       return [];
     }
-    
+
     final response = await _client
         .from('found_item_pin')
         .select()
         .eq('user_id', currentUserId!)
         .order('created_at', ascending: false);
 
-    return (response as List)
-        .map((item) => FoundItem.fromJson(item))
-        .toList();
+    return (response as List).map((item) => FoundItem.fromJson(item)).toList();
   }
 
   // Lost Item Methods
@@ -144,18 +144,18 @@ class SupabaseService {
     if (!isLoggedIn) {
       throw Exception('Must be logged in to add lost items');
     }
-    
+
     final itemData = item.toJson();
     itemData['user_id'] = currentUserId!;
-    
+
     await _client.from('lost_item_pin').insert(itemData);
   }
-  
+
   Future<List<LostItem>> fetchMyLostItems() async {
     if (!isLoggedIn) {
       return [];
     }
-    
+
     final response = await _client
         .from('lost_item_pin')
         .select()
@@ -220,20 +220,19 @@ class SupabaseService {
     return (response as List).map((json) => Claim.fromJson(json)).toList();
   }
 
-  // Verify a claim (only poster can do this)
-  Future<void> verifyClaim(String claimId) async {
+  // Approve a claim (only poster can do this)
+  Future<void> approveClaim(String claimId) async {
     if (!isLoggedIn) throw Exception('Must be logged in');
 
-    await _client.from('claims').update({
-      'status': 'verified',
-      'updated_at': DateTime.now().toIso8601String(),
-      'resolved_at': DateTime.now().toIso8601String(),
-    }).eq('id', claimId);
+    await _client
+        .from('claims')
+        .update({'status': 'approved'})
+        .eq('id', claimId);
   }
 
-  // Revoke verification on a claim (only poster can do this)
+  // Revoke approval on a claim (only poster can do this)
   // Sets claim back to pending and item back to active
-  Future<void> revokeVerification({
+  Future<void> revokeApproval({
     required String claimId,
     required String itemId,
     required String itemType,
@@ -257,21 +256,70 @@ class SupabaseService {
   Future<void> rejectClaim(String claimId) async {
     if (!isLoggedIn) throw Exception('Must be logged in');
 
-    await _client.from('claims').update({
-      'status': 'rejected',
-      'updated_at': DateTime.now().toIso8601String(),
-      'resolved_at': DateTime.now().toIso8601String(),
-    }).eq('id', claimId);
+    await _client
+        .from('claims')
+        .update({'status': 'rejected'})
+        .eq('id', claimId);
   }
 
   // Cancel a claim (only claimant can do this)
   Future<void> cancelClaim(String claimId) async {
     if (!isLoggedIn) throw Exception('Must be logged in');
 
+    await _client
+        .from('claims')
+        .update({'status': 'cancelled'})
+        .eq('id', claimId);
+  }
+
+  Future<void> submitRating({
+    required String claimId,
+    required String ratedUserId,
+    required int rating,
+  }) async {
+    if (!isLoggedIn) throw Exception('Must be logged in');
+
+    await _client.from('ratings').insert({
+      'claim_id': claimId,
+      'rater_id': currentUserId!,
+      'rated_id': ratedUserId,
+      'rating': rating,
+    });
+
+    final response = await _client
+        .from('ratings')
+        .select('rating')
+        .eq('rated_id', ratedUserId);
+
+    final ratings = (response as List).map((r) => r['rating'] as int).toList();
+    final avg = ratings.reduce((a, b) => a + b) / ratings.length;
+
+    await _client.from('users').update({
+      'rating': avg,
+    }).eq('id', ratedUserId);
+  }
+
+  Future<void> resolveClaim(String claimId) async {
+    if (!isLoggedIn) throw Exception('Must be logged in');
+
     await _client.from('claims').update({
-      'status': 'cancelled',
-      'updated_at': DateTime.now().toIso8601String(),
+      'status': 'resolved',
     }).eq('id', claimId);
+  }
+
+  Future<Claim?> getApprovedClaimBetween(String otherUserId) async {
+    if (!isLoggedIn) return null;
+
+    final response = await _client
+        .from('claims')
+        .select()
+        .eq('poster_id', currentUserId!)
+        .eq('claimant_id', otherUserId)
+        .eq('status', 'approved')
+        .maybeSingle();
+
+    if (response == null) return null;
+    return Claim.fromJson(response);
   }
 
   // Verify security answers
@@ -300,12 +348,10 @@ class SupabaseService {
     if (!isLoggedIn) throw Exception('Must be logged in');
 
     final table = itemType == 'found' ? 'found_item_pin' : 'lost_item_pin';
-    
-    await _client.from(table).update({
-      'status': status,
-    }).eq('id', itemId);
+
+    await _client.from(table).update({'status': status}).eq('id', itemId);
   }
-  
+
   Future<List<Map<String, dynamic>>> fetchRecentChats() async {
     if (!isLoggedIn) return [];
 
@@ -347,14 +393,15 @@ class SupabaseService {
         .stream(primaryKey: ['id'])
         .order('created_at', ascending: true)
         .map((maps) {
-      return maps
-          .map((item) => Message.fromJson(item, currentUserId!))
-          .where((m) =>
-      (m.userFrom == currentUserId && m.userTo == receiverId) ||
-          (m.userFrom == receiverId && m.userTo == currentUserId)
-      )
-          .toList();
-    });
+          return maps
+              .map((item) => Message.fromJson(item, currentUserId!))
+              .where(
+                (m) =>
+                    (m.userFrom == currentUserId && m.userTo == receiverId) ||
+                    (m.userFrom == receiverId && m.userTo == currentUserId),
+              )
+              .toList();
+        });
   }
 
   /// Saves a message to a specific receiver.
@@ -363,9 +410,9 @@ class SupabaseService {
     if (!isLoggedIn) throw Exception('Must be logged in to send messages');
 
     final message = Message.create(
-        content: content,
-        userFrom: currentUserId!,
-        userTo: receiverId
+      content: content,
+      userFrom: currentUserId!,
+      userTo: receiverId,
     );
 
     await _client.from('message').insert(message.toMap());
@@ -382,7 +429,7 @@ class SupabaseService {
     return _client
         .from('message')
         .stream(primaryKey: ['id'])
-    // We don't care about the data here, just that SOMETHING changed
+        // We don't care about the data here, just that SOMETHING changed
         .map((_) {});
   }
 }

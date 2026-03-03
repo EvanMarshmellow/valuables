@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 import 'package:valuables2/main.dart';
+import 'package:valuables2/services/supabase_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter/services.dart';
 
@@ -8,47 +10,40 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() async {
-    // Mock the SharedPreferences plugin
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
       const MethodChannel('plugins.flutter.io/shared_preferences'),
       (MethodCall methodCall) async {
-        if (methodCall.method == 'getAll') {
-          return <String, dynamic>{};
-        }
+        if (methodCall.method == 'getAll') return <String, dynamic>{};
         return null;
       },
     );
-
     await Supabase.initialize(
       url: 'https://fake-url.supabase.co',
       anonKey: 'fake-anon-key-for-testing',
     );
   });
+
+  Widget wrappedApp() => Provider<SupabaseService>(
+        create: (_) => SupabaseService(),
+        child: const MyApp(),
+      );
+
   group('MyApp Widget Tests', () {
     testWidgets('MyApp creates MaterialApp successfully', (WidgetTester tester) async {
-      // Act
-      await tester.pumpWidget(const MyApp());
-
-      // Assert
+      await tester.pumpWidget(wrappedApp());
       expect(find.byType(MaterialApp), findsOneWidget);
     });
 
     testWidgets('MyApp has correct title', (WidgetTester tester) async {
-      // Act
-      await tester.pumpWidget(const MyApp());
+      await tester.pumpWidget(wrappedApp());
       final MaterialApp materialApp = tester.widget(find.byType(MaterialApp));
-
-      // Assert
       expect(materialApp.title, 'Valuables App');
     });
 
     testWidgets('MyApp theme uses ColorScheme.fromSeed', (WidgetTester tester) async {
-      // Act
-      await tester.pumpWidget(const MyApp());
+      await tester.pumpWidget(wrappedApp());
       final MaterialApp materialApp = tester.widget(find.byType(MaterialApp));
-
-      // Assert
       expect(materialApp.theme, isNotNull);
       expect(materialApp.theme!.colorScheme, isNotNull);
     });
