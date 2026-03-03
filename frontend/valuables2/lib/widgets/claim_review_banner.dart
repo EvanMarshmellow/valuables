@@ -3,7 +3,7 @@ import '../models/claim.dart';
 import '../services/supabase_service.dart';
 
 /// A banner widget that displays a pending claim at the top of a chat screen.
-/// The finder (poster) can verify or reject the claim from here.
+/// The finder (poster) can approve or reject the claim from here.
 ///
 /// Place this widget at the top of the chat screen, above the message list.
 ///
@@ -17,7 +17,7 @@ import '../services/supabase_service.dart';
 /// if (pendingClaims.isNotEmpty)
 ///   ClaimReviewBanner(
 ///     claim: pendingClaims.first,
-///     onVerified: () {
+///     onApproved: () {
 ///       // Refresh chat or show confirmation
 ///     },
 ///     onRejected: () {
@@ -29,19 +29,19 @@ class ClaimReviewBanner extends StatefulWidget {
   /// The pending claim to review.
   final Claim claim;
 
-  /// Called after the claim is successfully verified.
-  final VoidCallback? onVerified;
+  /// Called after the claim is successfully approved.
+  final VoidCallback? onApproved;
 
   /// Called after the claim is rejected.
   final VoidCallback? onRejected;
 
-  /// Called after a verification is revoked (only visible for verified claims).
+  /// Called after an approval is revoked (only visible for approved claims).
   final VoidCallback? onRevoked;
 
   const ClaimReviewBanner({
     super.key,
     required this.claim,
-    this.onVerified,
+    this.onApproved,
     this.onRejected,
     this.onRevoked,
   });
@@ -61,14 +61,14 @@ class _ClaimReviewBannerState extends State<ClaimReviewBanner> {
     return MapEntry(entry.key, entry.value?.toString() ?? '');
   }
 
-  Future<void> _verifyClaim() async {
+  Future<void> _approveClaim() async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Verify Claim'),
+        title: const Text('Approve Claim'),
         content: const Text(
           'Are you sure the answer is correct? '
-          'The item will be marked as verified and hidden from the map.',
+          'The claim will be approved.',
         ),
         actions: [
           TextButton(
@@ -81,7 +81,7 @@ class _ClaimReviewBannerState extends State<ClaimReviewBanner> {
               backgroundColor: Colors.green,
               foregroundColor: Colors.white,
             ),
-            child: const Text('Verify'),
+            child: const Text('Approve'),
           ),
         ],
       ),
@@ -92,21 +92,16 @@ class _ClaimReviewBannerState extends State<ClaimReviewBanner> {
     setState(() => _isLoading = true);
     try {
       final service = SupabaseService();
-      await service.verifyClaim(widget.claim.id);
-      await service.updateItemStatus(
-        itemId: widget.claim.itemId,
-        itemType: widget.claim.itemType,
-        status: 'verified',
-      );
+      await service.approveClaim(widget.claim.id);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Claim verified successfully!')),
+        const SnackBar(content: Text('Claim approved successfully!')),
       );
-      widget.onVerified?.call();
+      widget.onApproved?.call();
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to verify: $e')),
+        SnackBar(content: Text('Failed to approve: $e')),
       );
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -160,14 +155,14 @@ class _ClaimReviewBannerState extends State<ClaimReviewBanner> {
     }
   }
 
-  Future<void> _revokeVerification() async {
+  Future<void> _revokeApproval() async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Revoke Verification'),
+        title: const Text('Revoke Approval'),
         content: const Text(
-          'This will undo the verification. '
-          'The item will reappear on the map as active.',
+          'This will undo the approval. '
+          'The claim will return to pending status.',
         ),
         actions: [
           TextButton(
@@ -191,14 +186,14 @@ class _ClaimReviewBannerState extends State<ClaimReviewBanner> {
     setState(() => _isLoading = true);
     try {
       final service = SupabaseService();
-      await service.revokeVerification(
+      await service.revokeApproval(
         claimId: widget.claim.id,
         itemId: widget.claim.itemId,
         itemType: widget.claim.itemType,
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Verification revoked. Item is active again.')),
+        const SnackBar(content: Text('Approval revoked. Claim is pending again.')),
       );
       widget.onRevoked?.call();
     } catch (e) {
@@ -215,7 +210,7 @@ class _ClaimReviewBannerState extends State<ClaimReviewBanner> {
   Widget build(BuildContext context) {
     final qa = _securityQA;
     final isPending = widget.claim.status == 'pending';
-    final isVerified = widget.claim.status == 'verified';
+    final isApproved = widget.claim.status == 'approved';
     final isRejected = widget.claim.status == 'rejected';
 
     // Pick banner color based on status
@@ -224,11 +219,11 @@ class _ClaimReviewBannerState extends State<ClaimReviewBanner> {
     final IconData statusIcon;
     final String statusLabel;
 
-    if (isVerified) {
+    if (isApproved) {
       bannerColor = Colors.green.shade50;
       borderColor = Colors.green.shade200;
       statusIcon = Icons.verified;
-      statusLabel = 'Verified';
+      statusLabel = 'Approved';
     } else if (isRejected) {
       bannerColor = Colors.red.shade50;
       borderColor = Colors.red.shade200;
@@ -313,9 +308,9 @@ class _ClaimReviewBannerState extends State<ClaimReviewBanner> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: ElevatedButton.icon(
-                    onPressed: _verifyClaim,
+                    onPressed: _approveClaim,
                     icon: const Icon(Icons.check, size: 16),
-                    label: const Text('Verify'),
+                    label: const Text('Approve'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.green,
                       foregroundColor: Colors.white,
@@ -327,13 +322,13 @@ class _ClaimReviewBannerState extends State<ClaimReviewBanner> {
                 ),
               ],
             )
-          else if (isVerified)
+          else if (isApproved)
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
-                onPressed: _revokeVerification,
+                onPressed: _revokeApproval,
                 icon: const Icon(Icons.undo, size: 16),
-                label: const Text('Revoke Verification'),
+                label: const Text('Revoke Approval'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: Colors.orange,
                   side: const BorderSide(color: Colors.orange),

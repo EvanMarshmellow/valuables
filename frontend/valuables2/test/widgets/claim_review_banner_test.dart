@@ -42,17 +42,17 @@ void main() {
       expect(find.text('Pending Verification'), findsOneWidget);
       expect(find.text('Q: What color is it?'), findsOneWidget);
       expect(find.text('A: Blue'), findsOneWidget);
-      expect(find.text('Verify'), findsOneWidget);
+      expect(find.text('Approve'), findsOneWidget);
       expect(find.text('Reject'), findsOneWidget);
     });
 
-    testWidgets('shows verified status with revoke button', (tester) async {
+    testWidgets('shows approved status with revoke button', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
             body: ClaimReviewBanner(
               claim: _makeClaim(
-                status: 'verified',
+                status: 'approved',
                 securityAnswers: {'What color is it?': 'Blue'},
               ),
             ),
@@ -60,10 +60,10 @@ void main() {
         ),
       );
 
-      expect(find.text('Verified'), findsOneWidget);
-      expect(find.text('Revoke Verification'), findsOneWidget);
-      // Should not show verify/reject buttons
-      expect(find.text('Verify'), findsNothing);
+      expect(find.text('Approved'), findsOneWidget);
+      expect(find.text('Revoke Approval'), findsOneWidget);
+      // Should not show approve/reject buttons
+      expect(find.text('Approve'), findsNothing);
       expect(find.text('Reject'), findsNothing);
     });
 
@@ -84,9 +84,9 @@ void main() {
 
       expect(find.text('Rejected'), findsOneWidget);
       // No action buttons for rejected
-      expect(find.text('Verify'), findsNothing);
+      expect(find.text('Approve'), findsNothing);
       expect(find.text('Reject'), findsNothing);
-      expect(find.text('Revoke Verification'), findsNothing);
+      expect(find.text('Revoke Approval'), findsNothing);
     });
 
     testWidgets('shows message when no security answers', (tester) async {
@@ -106,7 +106,7 @@ void main() {
       expect(find.text('I think this is my wallet'), findsOneWidget);
     });
 
-    testWidgets('verify button shows confirmation dialog', (tester) async {
+    testWidgets('approve button shows confirmation dialog', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -120,14 +120,14 @@ void main() {
         ),
       );
 
-      await tester.tap(find.text('Verify'));
+      await tester.tap(find.text('Approve'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Verify Claim'), findsOneWidget);
+      expect(find.text('Approve Claim'), findsOneWidget);
       expect(
         find.text(
           'Are you sure the answer is correct? '
-          'The item will be marked as verified and hidden from the map.',
+          'The claim will be approved.',
         ),
         findsOneWidget,
       );
@@ -166,7 +166,7 @@ void main() {
           home: Scaffold(
             body: ClaimReviewBanner(
               claim: _makeClaim(
-                status: 'verified',
+                status: 'approved',
                 securityAnswers: {'What color is it?': 'Blue'},
               ),
             ),
@@ -174,14 +174,14 @@ void main() {
         ),
       );
 
-      await tester.tap(find.text('Revoke Verification'));
+      await tester.tap(find.text('Revoke Approval'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Revoke Verification'), findsWidgets);
+      expect(find.text('Revoke Approval'), findsWidgets);
       expect(
         find.text(
-          'This will undo the verification. '
-          'The item will reappear on the map as active.',
+          'This will undo the approval. '
+          'The claim will return to pending status.',
         ),
         findsOneWidget,
       );

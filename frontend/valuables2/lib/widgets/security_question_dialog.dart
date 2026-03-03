@@ -2,6 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../services/supabase_service.dart';
 
+/// **Deprecated** – Prefer [ClaimFormScreen] which provides a full-page form
+/// for answering all security questions and is integrated with
+/// [ItemDetailScreen]. This dialog is kept for backward-compatibility but is
+/// no longer used in the main navigation flow.
+///
 /// A dialog that prompts the owner to answer a security question when claiming
 /// an item. After submission it creates a claim via [SupabaseService] and sends
 /// an automated chat message with the question and answer to the finder.

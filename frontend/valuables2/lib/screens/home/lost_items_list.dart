@@ -130,7 +130,7 @@ class LostItemsList extends StatelessWidget {
     final response = await Supabase.instance.client
         .from('lost_item_pin')
         .select()
-        .neq('status', 'verified')
+        .neq('status', 'resolved')
         .order('created_at', ascending: false)
         .limit(10);
 

@@ -133,12 +133,12 @@ void main() {
         expect(claims, isEmpty);
       });
 
-      test('verifyClaim throws when not logged in', () {
+      test('approveClaim throws when not logged in', () {
         when(() => mockAuth.currentUser).thenReturn(null);
         final service = SupabaseService(client: mockClient);
 
         expect(
-          () => service.verifyClaim('claim-1'),
+          () => service.approveClaim('claim-1'),
           throwsException,
         );
       });
@@ -153,12 +153,12 @@ void main() {
         );
       });
 
-      test('revokeVerification throws when not logged in', () {
+      test('revokeApproval throws when not logged in', () {
         when(() => mockAuth.currentUser).thenReturn(null);
         final service = SupabaseService(client: mockClient);
 
         expect(
-          () => service.revokeVerification(
+          () => service.revokeApproval(
             claimId: 'claim-1',
             itemId: 'item-1',
             itemType: 'found',
