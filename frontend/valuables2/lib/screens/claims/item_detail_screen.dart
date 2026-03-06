@@ -192,7 +192,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
 
     final rawQuestions = item['security_questions'];
     List<String> questionTexts = [];
-    if (rawQuestions is Map && (rawQuestions as Map).isNotEmpty) {
+    if (rawQuestions is Map && rawQuestions.isNotEmpty) {
       final q = rawQuestions['question'];
       if (q != null && q.toString().trim().isNotEmpty) {
         questionTexts.add(q.toString());
