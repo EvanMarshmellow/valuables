@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:valuables2/widgets/bottom_nav_bar.dart';
-// import 'screens/add_item/add_item_screen.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'screens/login/login_screen.dart';
@@ -36,15 +35,12 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-      final supabaseService = context.read<SupabaseService>();
-
+    final supabaseService = context.read<SupabaseService>();
     return MaterialApp(
       title: 'Valuables App',
       theme: ThemeData(
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
       ),
-      // home: const MyHomePage(title: 'Lost & Found Items Display'),
-      //home: const BottomNav(),
       home: StreamBuilder<AuthState>(
         stream: supabaseService.authStateChanges,
         builder: (context, snapshot) {
