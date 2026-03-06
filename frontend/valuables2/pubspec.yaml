@@ -75,7 +75,7 @@ flutter:
 
   # Uncomment and add .env file with SUPABASE_URL and SUPABASE_ANON_KEY
   assets:
-    - config.env
+    - assets/config.env
   # This is commented out
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
