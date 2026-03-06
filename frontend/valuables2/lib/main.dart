@@ -12,7 +12,7 @@ import 'package:provider/provider.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await dotenv.load(fileName: ".env");
+  await dotenv.load(fileName: "config.env");
 
   await Supabase.initialize(
     url: dotenv.env['SUPABASE_URL']!,
