@@ -6,18 +6,43 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'screens/login/login_screen.dart';
 import 'services/supabase_service.dart';
 import 'package:provider/provider.dart';
+import 'package:flutter/foundation.dart'; // Required for kReleaseMode
 
 // this function establishes the connection with Supabase
 // it takes in the Supabase project URL and anonKey
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await dotenv.load(fileName: ".env");
+  String? url;
+  String? anonKey;
 
-  await Supabase.initialize(
-    url: dotenv.env['SUPABASE_URL']!,
-    anonKey: dotenv.env['SUPABASE_ANON_KEY']!,
-  );
+  if (kReleaseMode) {
+    // ---------------------------------------------------------
+    // NETLIFY / PRODUCTION MODE
+    // ---------------------------------------------------------
+    // Pulls from the --dart-define flags in your build command
+    url = const String.fromEnvironment('SUPABASE_URL');
+    anonKey = const String.fromEnvironment('SUPABASE_ANON_KEY');
+  } else {
+    // ---------------------------------------------------------
+    // LOCAL DEVELOPMENT MODE
+    // ---------------------------------------------------------
+    try {
+      await dotenv.load(fileName: "assets/config.env");
+      url = dotenv.env['SUPABASE_URL'];
+      anonKey = dotenv.env['SUPABASE_ANON_KEY'];
+    } catch (e) {
+      debugPrint("Local config.env not found, falling back to defines");
+    }
+  }
+
+  // Final check to prevent the "Null check operator" crash
+  if (url == null || url.isEmpty || anonKey == null || anonKey.isEmpty) {
+    throw Exception("Supabase credentials not found! Check your environment.");
+  }
+
+  await Supabase.initialize(url: url, anonKey: anonKey);
+
   runApp(
     Provider<SupabaseService>(
       create: (_) => SupabaseService(),
