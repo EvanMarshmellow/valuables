@@ -98,6 +98,7 @@ class SupabaseService {
     final response = await _client
         .from('found_item_pin')
         .select()
+        .neq('status', 'verified')
         .order('created_at', ascending: false);
 
     return (response as List).map((json) => FoundItem.fromJson(json)).toList();
@@ -133,6 +134,7 @@ class SupabaseService {
     final response = await _client
         .from('lost_item_pin')
         .select()
+        .neq('status', 'verified')
         .order('date_posted', ascending: false);
 
     return (response as List).map((item) => LostItem.fromJson(item)).toList();
@@ -226,6 +228,28 @@ class SupabaseService {
         .from('claims')
         .update({'status': 'approved'})
         .eq('id', claimId);
+  }
+
+  // Revoke approval on a claim (only poster can do this)
+  // Sets claim back to pending and item back to active
+  Future<void> revokeApproval({
+    required String claimId,
+    required String itemId,
+    required String itemType,
+  }) async {
+    if (!isLoggedIn) throw Exception('Must be logged in');
+
+    await _client.from('claims').update({
+      'status': 'pending',
+      'updated_at': DateTime.now().toIso8601String(),
+      'resolved_at': null,
+    }).eq('id', claimId);
+
+    await updateItemStatus(
+      itemId: itemId,
+      itemType: itemType,
+      status: 'active',
+    );
   }
 
   // Reject a claim (only poster can do this)
