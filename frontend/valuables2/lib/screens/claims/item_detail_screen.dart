@@ -58,7 +58,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     );
   }
 
-  void _navigateToChat() {
+  void _navigateToChat({String? verificationAnswer}) {
     if (_posterId == null) return;
     final itemType = widget.item['item_type'] as String? ?? 'item';
     final itemId = widget.item['id'] as String?;
@@ -73,6 +73,112 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           itemId: itemId,
           itemType: table,
           posterId: _posterId,
+          initialMessage: verificationAnswer,
+        ),
+      ),
+    );
+  }
+
+  void _showVerificationDialog(String question) {
+    final answerController = TextEditingController();
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(
+          left: 20, right: 20, top: 20,
+          bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Handle
+            Center(
+              child: Container(
+                width: 40, height: 4,
+                margin: const EdgeInsets.only(bottom: 16),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade300,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Colors.orange.shade50,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(Icons.lock_outline, color: Colors.orange.shade700, size: 20),
+                ),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Verification Required', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                      Text('Answer to unlock messaging', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade50,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.grey.shade200),
+              ),
+              child: Text(question, style: const TextStyle(fontSize: 14, height: 1.4)),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: answerController,
+              autofocus: true,
+              maxLines: 3,
+              decoration: InputDecoration(
+                hintText: 'Type your answer...',
+                hintStyle: TextStyle(color: Colors.grey.shade400),
+                filled: true,
+                fillColor: Colors.grey.shade100,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              height: 50,
+              child: ElevatedButton(
+                onPressed: () {
+                  final answer = answerController.text.trim();
+                  if (answer.isEmpty) return;
+                  Navigator.pop(ctx);
+                  _navigateToChat(
+                    verificationAnswer: '[Verification] Q: $question\nA: $answer',
+                  );
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.black,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                child: const Text('Submit & Message Poster', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -86,7 +192,12 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
 
     final rawQuestions = item['security_questions'];
     List<String> questionTexts = [];
-    if (rawQuestions is List) {
+    if (rawQuestions is Map && rawQuestions.isNotEmpty) {
+      final q = rawQuestions['question'];
+      if (q != null && q.toString().trim().isNotEmpty) {
+        questionTexts.add(q.toString());
+      }
+    } else if (rawQuestions is List) {
       for (final q in rawQuestions) {
         if (q is Map && q['question'] != null) {
           questionTexts.add(q['question'].toString());
@@ -291,79 +402,53 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                     // ── No security questions → message button only ──
                     const Text(
                       'Interested in this item?',
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
-                      ),
+                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 6),
                     Text(
                       'Message the poster directly to discuss.',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Colors.grey.shade600,
-                      ),
+                      style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
                     ),
                     const SizedBox(height: 16),
                     SizedBox(
                       width: double.infinity,
                       height: 52,
                       child: ElevatedButton.icon(
-                        onPressed: canMessage ? _navigateToChat : null,
+                        onPressed: canMessage ? () => _navigateToChat() : null,
                         icon: const Icon(Icons.chat_bubble_outline),
-                        label: const Text(
-                          'Message Poster',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+                        label: const Text('Message Poster', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.black,
                           foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         ),
                       ),
                     ),
                   ] else ...[
-                    // ── Has security questions → claim + message ─────
+                    // ── Has security questions → must answer to message ──
                     const Text(
                       'Think this is yours?',
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
-                      ),
+                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Answer ${questionTexts.length} security question${questionTexts.length == 1 ? '' : 's'} to submit a claim. The poster will review your answers.',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Colors.grey.shade600,
-                      ),
+                      'Answer the verification question set by the finder to start a conversation.',
+                      style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
                     ),
                     const SizedBox(height: 16),
                     SizedBox(
                       width: double.infinity,
                       height: 52,
                       child: ElevatedButton.icon(
-                        onPressed: canClaim ? _navigateToClaimForm : null,
-                        icon: const Icon(Icons.assignment_turned_in_outlined),
-                        label: const Text(
-                          'Claim This Item',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+                        onPressed: canMessage
+                            ? () => _showVerificationDialog(questionTexts.first)
+                            : null,
+                        icon: const Icon(Icons.lock_open_outlined),
+                        label: const Text('Answer & Message Poster', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.black,
                           foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         ),
                       ),
                     ),
@@ -372,18 +457,13 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                       width: double.infinity,
                       height: 48,
                       child: OutlinedButton.icon(
-                        onPressed: canMessage ? _navigateToChat : null,
-                        icon: const Icon(Icons.chat_bubble_outline, size: 18),
-                        label: const Text(
-                          'Message Poster',
-                          style: TextStyle(fontSize: 15),
-                        ),
+                        onPressed: canClaim ? _navigateToClaimForm : null,
+                        icon: const Icon(Icons.assignment_turned_in_outlined, size: 18),
+                        label: const Text('Submit Formal Claim', style: TextStyle(fontSize: 15)),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: Colors.black,
                           side: const BorderSide(color: Colors.black),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         ),
                       ),
                     ),

@@ -14,6 +14,7 @@ class ChatScreen extends StatefulWidget {
   final String? itemId;
   final String? itemType;
   final String? posterId;
+  final String? initialMessage;
 
   const ChatScreen({
     super.key,
@@ -24,6 +25,7 @@ class ChatScreen extends StatefulWidget {
     this.itemId,
     this.itemType,
     this.posterId,
+    this.initialMessage,
   });
 
   @override
@@ -50,6 +52,17 @@ class _ChatScreenState extends State<ChatScreen> {
     super.initState();
     _activeClaim = widget.claim;
     _loadApprovedClaim();
+    if (widget.initialMessage != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _sendInitialMessage());
+    }
+  }
+
+  Future<void> _sendInitialMessage() async {
+    if (widget.initialMessage == null) return;
+    try {
+      final service = context.read<SupabaseService>();
+      await service.saveMessage(widget.initialMessage!, receiverId: widget.receiverId);
+    } catch (_) {}
     _loadPendingClaim();
   }
 
