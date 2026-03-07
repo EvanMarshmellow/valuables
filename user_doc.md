@@ -43,10 +43,10 @@ To view another user's profile, tap their profile picture while in a chat or whe
 
 To report a bug, navigate to the [GitHub repository](https://github.com/evanm05-UW/UW_Valuables2) and open a new issue using the bug report template. Please include:
 
-- A clear description of the bug
+- A clear description of the bug (expected vs actual behavior)
 - Step-by-step instructions to reproduce it
 - Screenshots of the issue
-- The device/simulator and OS version you are using
+- Any additional Context you'd like to add
 
 ---
 
