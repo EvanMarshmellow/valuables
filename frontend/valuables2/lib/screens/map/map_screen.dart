@@ -48,10 +48,11 @@ class _ValuablesMapScreenState extends State<MapScreen> {
   // ------------------------------
   Future<void> loadMarkers() async {
     try {
+      // Filter out resolved items so they no longer appear on the map
       final lostResponse =
-          await Supabase.instance.client.from('lost_item_pin').select();
+          await Supabase.instance.client.from('lost_item_pin').select().neq('status', 'resolved');
       final foundResponse =
-          await Supabase.instance.client.from('found_item_pin').select();
+          await Supabase.instance.client.from('found_item_pin').select().neq('status', 'resolved');
 
       final List<_ItemData> items = [];
 

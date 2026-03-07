@@ -36,19 +36,33 @@ class _ClaimFormScreenState extends State<ClaimFormScreen> {
 
   List<_QA> _parseQuestions() {
     final raw = widget.item['security_questions'];
-    if (raw is! List) return [];
 
-    return raw.map((q) {
-      String questionText;
-      if (q is Map && q['question'] != null) {
-        questionText = q['question'].toString();
-      } else if (q is String) {
-        questionText = q;
-      } else {
-        return null;
-      }
-      return _QA(question: questionText, controller: TextEditingController());
-    }).whereType<_QA>().toList();
+    // Handle List format: [{'question': '...'}, ...]
+    if (raw is List) {
+      return raw.map((q) {
+        String questionText;
+        if (q is Map && q['question'] != null) {
+          questionText = q['question'].toString();
+        } else if (q is String) {
+          questionText = q;
+        } else {
+          return null;
+        }
+        return _QA(question: questionText, controller: TextEditingController());
+      }).whereType<_QA>().toList();
+    }
+
+    // Fallback: handle legacy data stored as a single Map {'question': '...'}
+    if (raw is Map && raw['question'] != null) {
+      return [
+        _QA(
+          question: raw['question'].toString(),
+          controller: TextEditingController(),
+        ),
+      ];
+    }
+
+    return [];
   }
 
   Future<void> _submit() async {

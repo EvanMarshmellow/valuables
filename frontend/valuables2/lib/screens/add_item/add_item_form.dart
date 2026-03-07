@@ -390,6 +390,9 @@ class _AddItemFormState extends State<AddItemForm> {
           'date_lost': dateTime,
           'date_posted': DateTime.now().toIso8601String(),
           'security_questions': {},
+          'security_questions': _securityQuestionController.text.trim().isNotEmpty
+              ? [{'question': _securityQuestionController.text.trim()}]
+              : [],
           'user_id': userId,
           'flag': 'lostItem',
           if (_selectedLocation != null) 'x_coord': _selectedLocation!.latitude,
@@ -405,8 +408,8 @@ class _AddItemFormState extends State<AddItemForm> {
           'item_description': _descriptionController.text.trim(),
           'date_found': dateTime,
           'security_questions': _securityQuestionController.text.trim().isNotEmpty
-              ? {'question': _securityQuestionController.text.trim()}
-              : {},
+              ? [{'question': _securityQuestionController.text.trim()}]
+              : [],
           'user_id': userId,
           'flag': 'foundItem',
           if (_selectedLocation != null) 'x_coord': _selectedLocation!.latitude,

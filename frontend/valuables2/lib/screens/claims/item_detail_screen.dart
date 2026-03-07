@@ -205,6 +205,9 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           questionTexts.add(q);
         }
       }
+    } else if (rawQuestions is Map && rawQuestions['question'] != null) {
+      // Fallback: handle legacy data stored as a single Map instead of a List
+      questionTexts.add(rawQuestions['question'].toString());
     }
 
     final bool canClaim =

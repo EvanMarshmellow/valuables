@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../services/supabase_service.dart';
 import '../../models/claim.dart';
+import '../../widgets/claim_review_banner.dart';
 import 'message.dart';
 import 'chat_bubble.dart';
 
@@ -42,6 +43,10 @@ class _ChatScreenState extends State<ChatScreen> {
   Claim? _activeClaim;
   bool _loadingClaim = true;
 
+  // Pending claim for the ClaimReviewBanner (poster sees this)
+  Claim? _pendingClaim;
+  bool _loadingPendingClaim = true;
+
   @override
   void initState() {
     super.initState();
@@ -58,6 +63,7 @@ class _ChatScreenState extends State<ChatScreen> {
       final service = context.read<SupabaseService>();
       await service.saveMessage(widget.initialMessage!, receiverId: widget.receiverId);
     } catch (_) {}
+    _loadPendingClaim();
   }
 
   Future<void> _loadApprovedClaim() async {
@@ -78,6 +84,26 @@ class _ChatScreenState extends State<ChatScreen> {
       }
     } catch (_) {
       if (mounted) setState(() => _loadingClaim = false);
+    }
+  }
+
+  /// Load the most recent pending/approved claim from the other user on my items.
+  /// This is shown in the ClaimReviewBanner so the poster can approve/reject.
+  Future<void> _loadPendingClaim() async {
+    try {
+      final service = context.read<SupabaseService>();
+      final claims = await service.getClaimsOnMyItems();
+      final relevant = claims.where((c) =>
+          c.claimantId == widget.receiverId &&
+          (c.status == 'pending' || c.status == 'approved'));
+      if (mounted) {
+        setState(() {
+          _pendingClaim = relevant.isNotEmpty ? relevant.first : null;
+          _loadingPendingClaim = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _loadingPendingClaim = false);
     }
   }
 
@@ -357,6 +383,23 @@ class _ChatScreenState extends State<ChatScreen> {
             padding: const EdgeInsets.all(8.0),
             child: Column(
               children: [
+                // Claim review banner — poster sees Q&A + approve/reject
+                if (!_loadingPendingClaim && _pendingClaim != null)
+                  ClaimReviewBanner(
+                    claim: _pendingClaim!,
+                    onApproved: () {
+                      _loadPendingClaim();
+                      _loadApprovedClaim();
+                    },
+                    onRejected: () {
+                      setState(() => _pendingClaim = null);
+                    },
+                    onRevoked: () {
+                      _loadPendingClaim();
+                      _loadApprovedClaim();
+                    },
+                  ),
+
                 // Item context banner
                 if (widget.itemContext != null)
                   Container(
