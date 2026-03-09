@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../services/supabase_service.dart';
 import '../chat/chat_screen.dart';
 import 'claim_form_screen.dart';
@@ -13,34 +14,47 @@ class ItemDetailScreen extends StatefulWidget {
 }
 
 class _ItemDetailScreenState extends State<ItemDetailScreen> {
-  final _service = SupabaseService();
+  // Initialized in didChangeDependencies so context.read<> is safe,
+  // and _service is ready before the first build() call.
+  SupabaseService? _service;
   String? _posterUsername;
   String? _posterId;
+  double? _posterRating;
   bool _loadingPoster = true;
+  bool _serviceReady = false;
 
   bool get _isFoundItem => widget.item['_table'] == 'found';
-  bool get _isMyItem => widget.item['user_id'] == _service.currentUserId;
+  bool get _isMyItem =>
+      _service != null &&
+      widget.item['user_id'] == _service!.currentUserId;
   String get _itemStatus => widget.item['status'] ?? 'active';
 
   @override
-  void initState() {
-    super.initState();
-    _loadPosterUsername();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_serviceReady) {
+      _serviceReady = true;
+      _service = context.read<SupabaseService>();
+      _loadPosterInfo();
+    }
   }
 
-  Future<void> _loadPosterUsername() async {
+  Future<void> _loadPosterInfo() async {
     final posterId = widget.item['user_id'] as String?;
-    if (posterId != null) {
-      final user = await _service.getUserProfile(posterId);
-      if (mounted) {
-        setState(() {
-          _posterId = posterId;
-          _posterUsername = user?.username ?? 'unknown';
-          _loadingPoster = false;
-        });
-      }
-    } else {
-      setState(() => _loadingPoster = false);
+    if (posterId == null) {
+      if (mounted) setState(() => _loadingPoster = false);
+      return;
+    }
+
+    final data = await _service?.getUsernameAndRating(posterId);
+    if (mounted) {
+      setState(() {
+        _posterId = posterId;
+        _posterUsername = (data?['username'] as String?) ?? 'unknown';
+        final raw = data?['rating'];
+        _posterRating = raw != null ? (raw as num).toDouble() : null;
+        _loadingPoster = false;
+      });
     }
   }
 
@@ -90,17 +104,19 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       ),
       builder: (ctx) => Padding(
         padding: EdgeInsets.only(
-          left: 20, right: 20, top: 20,
+          left: 20,
+          right: 20,
+          top: 20,
           bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Handle
             Center(
               child: Container(
-                width: 40, height: 4,
+                width: 40,
+                height: 4,
                 margin: const EdgeInsets.only(bottom: 16),
                 decoration: BoxDecoration(
                   color: Colors.grey.shade300,
@@ -116,15 +132,20 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                     color: Colors.orange.shade50,
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(Icons.lock_outline, color: Colors.orange.shade700, size: 20),
+                  child: Icon(Icons.lock_outline,
+                      color: Colors.orange.shade700, size: 20),
                 ),
                 const SizedBox(width: 12),
                 const Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Verification Required', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                      Text('Answer to unlock messaging', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                      Text('Verification Required',
+                          style: TextStyle(
+                              fontWeight: FontWeight.bold, fontSize: 16)),
+                      Text('Answer to unlock messaging',
+                          style:
+                              TextStyle(color: Colors.grey, fontSize: 12)),
                     ],
                   ),
                 ),
@@ -139,7 +160,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: Colors.grey.shade200),
               ),
-              child: Text(question, style: const TextStyle(fontSize: 14, height: 1.4)),
+              child: Text(question,
+                  style: const TextStyle(fontSize: 14, height: 1.4)),
             ),
             const SizedBox(height: 14),
             TextField(
@@ -167,15 +189,19 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                   if (answer.isEmpty) return;
                   Navigator.pop(ctx);
                   _navigateToChat(
-                    verificationAnswer: '[Verification] Q: $question\nA: $answer',
+                    verificationAnswer:
+                        '[Verification] Q: $question\nA: $answer',
                   );
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.black,
                   foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
                 ),
-                child: const Text('Submit & Message Poster', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                child: const Text('Submit & Message Poster',
+                    style: TextStyle(
+                        fontSize: 15, fontWeight: FontWeight.bold)),
               ),
             ),
           ],
@@ -206,24 +232,23 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         }
       }
     } else if (rawQuestions is Map && rawQuestions['question'] != null) {
-      // Fallback: handle legacy data stored as a single Map instead of a List
       questionTexts.add(rawQuestions['question'].toString());
     }
 
     final bool canClaim =
         !_isMyItem &&
-        _service.isLoggedIn &&
+        (_service?.isLoggedIn ?? false) &&
         _itemStatus == 'active' &&
         questionTexts.isNotEmpty;
 
     final bool canMessage =
-        !_isMyItem && _service.isLoggedIn && _posterId != null;
+        !_isMyItem && (_service?.isLoggedIn ?? false) && _posterId != null;
 
     return Scaffold(
       backgroundColor: Colors.white,
       body: CustomScrollView(
         slivers: [
-          // ── Hero image app bar ─────────────────────────────────────
+          // ── Hero image app bar ───────────────────────────────────────
           SliverAppBar(
             expandedHeight: 280,
             pinned: true,
@@ -246,14 +271,12 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // ── Status badges ──────────────────────────────────
+                  // ── Status badges ────────────────────────────────────
                   Row(
                     children: [
                       Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 4,
-                        ),
+                            horizontal: 12, vertical: 4),
                         decoration: BoxDecoration(
                           color: isFound
                               ? Colors.green.shade600
@@ -273,9 +296,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                         const SizedBox(width: 8),
                         Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 4,
-                          ),
+                              horizontal: 12, vertical: 4),
                           decoration: BoxDecoration(
                             color: Colors.grey.shade400,
                             borderRadius: BorderRadius.circular(20),
@@ -294,9 +315,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                       if (_isMyItem)
                         Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 4,
-                          ),
+                              horizontal: 12, vertical: 4),
                           decoration: BoxDecoration(
                             color: Colors.blue.shade100,
                             borderRadius: BorderRadius.circular(20),
@@ -318,9 +337,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                   Text(
                     item['item_type'] ?? 'Unknown Item',
                     style: const TextStyle(
-                      fontSize: 26,
-                      fontWeight: FontWeight.bold,
-                    ),
+                        fontSize: 26, fontWeight: FontWeight.bold),
                   ),
 
                   const SizedBox(height: 6),
@@ -338,21 +355,15 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                   const Divider(),
                   const SizedBox(height: 12),
 
-                  // ── Details ────────────────────────────────────────
-                  _detailRow(
-                    Icons.person_outline,
-                    'Posted by',
-                    _loadingPoster
-                        ? 'Loading...'
-                        : '@${_posterUsername ?? 'unknown'}',
-                  ),
+                  // ── Posted by row with inline rating ─────────────────
+                  _posterRow(),
+
                   const SizedBox(height: 10),
                   _detailRow(
                     Icons.calendar_today_outlined,
                     isFound ? 'Date found' : 'Date lost',
                     _formatDate(
-                      isFound ? item['date_found'] : item['date_lost'],
-                    ),
+                        isFound ? item['date_found'] : item['date_lost']),
                   ),
                   if (!isFound && item['has_bounty'] == true) ...[
                     const SizedBox(height: 10),
@@ -376,8 +387,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                   const Divider(),
                   const SizedBox(height: 12),
 
-                  // ── Action section ─────────────────────────────────
-                  if (!_service.isLoggedIn)
+                  // ── Action section ───────────────────────────────────
+                  if (!(_service?.isLoggedIn ?? false))
                     _infoBox(
                       Icons.info_outline,
                       'Log in to claim or message about this item.',
@@ -399,41 +410,48 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                       Colors.grey.shade600,
                     )
                   else if (questionTexts.isEmpty) ...[
-                    // ── No security questions → message button only ──
                     const Text(
                       'Interested in this item?',
-                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                          fontSize: 17, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 6),
                     Text(
                       'Message the poster directly to discuss.',
-                      style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
+                      style: TextStyle(
+                          fontSize: 14, color: Colors.grey.shade600),
                     ),
                     const SizedBox(height: 16),
                     SizedBox(
                       width: double.infinity,
                       height: 52,
                       child: ElevatedButton.icon(
-                        onPressed: canMessage ? () => _navigateToChat() : null,
+                        onPressed:
+                            canMessage ? () => _navigateToChat() : null,
                         icon: const Icon(Icons.chat_bubble_outline),
-                        label: const Text('Message Poster', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                        label: const Text('Message Poster',
+                            style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold)),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.black,
                           foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12)),
                         ),
                       ),
                     ),
                   ] else ...[
-                    // ── Has security questions → must answer to message ──
                     const Text(
                       'Think this is yours?',
-                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                          fontSize: 17, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 6),
                     Text(
                       'Answer the verification question set by the finder to start a conversation.',
-                      style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
+                      style: TextStyle(
+                          fontSize: 14, color: Colors.grey.shade600),
                     ),
                     const SizedBox(height: 16),
                     SizedBox(
@@ -441,14 +459,19 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                       height: 52,
                       child: ElevatedButton.icon(
                         onPressed: canMessage
-                            ? () => _showVerificationDialog(questionTexts.first)
+                            ? () =>
+                                _showVerificationDialog(questionTexts.first)
                             : null,
                         icon: const Icon(Icons.lock_open_outlined),
-                        label: const Text('Answer & Message Poster', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                        label: const Text('Answer & Message Poster',
+                            style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold)),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.black,
                           foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12)),
                         ),
                       ),
                     ),
@@ -457,13 +480,18 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                       width: double.infinity,
                       height: 48,
                       child: OutlinedButton.icon(
-                        onPressed: canClaim ? _navigateToClaimForm : null,
-                        icon: const Icon(Icons.assignment_turned_in_outlined, size: 18),
-                        label: const Text('Submit Formal Claim', style: TextStyle(fontSize: 15)),
+                        onPressed:
+                            canClaim ? _navigateToClaimForm : null,
+                        icon: const Icon(
+                            Icons.assignment_turned_in_outlined,
+                            size: 18),
+                        label: const Text('Submit Formal Claim',
+                            style: TextStyle(fontSize: 15)),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: Colors.black,
                           side: const BorderSide(color: Colors.black),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12)),
                         ),
                       ),
                     ),
@@ -476,6 +504,75 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  /// "Posted by" row with username + star rating badge inline.
+  Widget _posterRow() {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(Icons.person_outline, size: 18, color: Colors.grey.shade500),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Posted by',
+                style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
+              ),
+              const SizedBox(height: 4),
+              if (_loadingPoster)
+                Text(
+                  'Loading...',
+                  style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: Colors.grey.shade400),
+                )
+              else
+                Row(
+                  children: [
+                    Text(
+                      '@${_posterUsername ?? 'unknown'}',
+                      style: const TextStyle(
+                          fontSize: 15, fontWeight: FontWeight.w500),
+                    ),
+                    if (_posterRating != null && _posterRating! > 0) ...[
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 7, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: Colors.amber.shade50,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: Colors.amber.shade200),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.star,
+                                color: Colors.amber.shade600, size: 13),
+                            const SizedBox(width: 3),
+                            Text(
+                              _posterRating!.toStringAsFixed(1),
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.amber.shade800,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -496,7 +593,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             children: [
               Text(
                 label,
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
+                style:
+                    TextStyle(fontSize: 12, color: Colors.grey.shade500),
               ),
               const SizedBox(height: 2),
               Text(
@@ -527,7 +625,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           Icon(icon, color: fg, size: 20),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(message, style: TextStyle(color: fg, fontSize: 14)),
+            child:
+                Text(message, style: TextStyle(color: fg, fontSize: 14)),
           ),
         ],
       ),

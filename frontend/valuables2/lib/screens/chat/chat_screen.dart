@@ -39,40 +39,63 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _claimSubmitted = false;
   bool _submittingClaim = false;
 
-  // Loaded from DB on init — persists even if user closes and reopens chat
   Claim? _activeClaim;
   bool _loadingClaim = true;
 
-  // Pending claim for the ClaimReviewBanner (poster sees this)
   Claim? _pendingClaim;
   bool _loadingPendingClaim = true;
+
+  // Receiver rating fetched once via didChangeDependencies
+  double? _receiverRating;
+  bool _ratingLoaded = false;
 
   @override
   void initState() {
     super.initState();
     _activeClaim = widget.claim;
-    _loadApprovedClaim();
     if (widget.initialMessage != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _sendInitialMessage());
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _sendInitialMessage(),
+      );
     }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Guard so this only runs once
+    if (!_ratingLoaded) {
+      _ratingLoaded = true;
+      _loadApprovedClaim();
+      _loadReceiverRating();
+    }
+  }
+
+  Future<void> _loadReceiverRating() async {
+    try {
+      final service = context.read<SupabaseService>();
+      final rating = await service.getUserRating(widget.receiverId);
+      if (mounted) setState(() => _receiverRating = rating);
+    } catch (_) {}
   }
 
   Future<void> _sendInitialMessage() async {
     if (widget.initialMessage == null) return;
     try {
       final service = context.read<SupabaseService>();
-      await service.saveMessage(widget.initialMessage!, receiverId: widget.receiverId);
+      await service.saveMessage(
+        widget.initialMessage!,
+        receiverId: widget.receiverId,
+      );
     } catch (_) {}
     _loadPendingClaim();
   }
 
   Future<void> _loadApprovedClaim() async {
-    // If claim was passed in directly, use it
     if (_activeClaim != null) {
       setState(() => _loadingClaim = false);
       return;
     }
-    // Otherwise check DB for an approved claim between these two users
     try {
       final service = context.read<SupabaseService>();
       final claim = await service.getApprovedClaimBetween(widget.receiverId);
@@ -87,15 +110,15 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
-  /// Load the most recent pending/approved claim from the other user on my items.
-  /// This is shown in the ClaimReviewBanner so the poster can approve/reject.
   Future<void> _loadPendingClaim() async {
     try {
       final service = context.read<SupabaseService>();
       final claims = await service.getClaimsOnMyItems();
-      final relevant = claims.where((c) =>
-          c.claimantId == widget.receiverId &&
-          (c.status == 'pending' || c.status == 'approved'));
+      final relevant = claims.where(
+        (c) =>
+            c.claimantId == widget.receiverId &&
+            (c.status == 'pending' || c.status == 'approved'),
+      );
       if (mounted) {
         setState(() {
           _pendingClaim = relevant.isNotEmpty ? relevant.first : null;
@@ -109,8 +132,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   bool get _isPoster =>
       _activeClaim != null &&
-      _activeClaim!.posterId ==
-          context.read<SupabaseService>().currentUserId;
+      _activeClaim!.posterId == context.read<SupabaseService>().currentUserId;
 
   bool get _canSubmitClaim =>
       widget.itemId != null &&
@@ -130,9 +152,9 @@ class _ChatScreenState extends State<ChatScreen> {
         await supabaseService.saveMessage(text, receiverId: widget.receiverId);
       } catch (e) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Error sending message: $e')),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text('Error sending message: $e')));
         }
       }
     }
@@ -219,7 +241,9 @@ class _ChatScreenState extends State<ChatScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Item marked as returned. Thanks for using UW Valuables!'),
+          content: Text(
+            'Item marked as returned. Thanks for using UW Valuables!',
+          ),
           backgroundColor: Colors.green,
         ),
       );
@@ -271,7 +295,10 @@ class _ChatScreenState extends State<ChatScreen> {
               const SizedBox(height: 8),
               Text(
                 _ratingLabel(selectedRating),
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ],
           ),
@@ -296,13 +323,34 @@ class _ChatScreenState extends State<ChatScreen> {
 
   String _ratingLabel(int rating) {
     switch (rating) {
-      case 1: return 'Poor';
-      case 2: return 'Fair';
-      case 3: return 'Good';
-      case 4: return 'Great';
-      case 5: return 'Excellent!';
-      default: return '';
+      case 1:
+        return 'Poor';
+      case 2:
+        return 'Fair';
+      case 3:
+        return 'Good';
+      case 4:
+        return 'Great';
+      case 5:
+        return 'Excellent!';
+      default:
+        return '';
     }
+  }
+
+  /// Small inline rating badge: ⭐ 4.3
+  Widget _ratingBadge(double rating) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(Icons.star, color: Colors.amber, size: 14),
+        const SizedBox(width: 2),
+        Text(
+          rating.toStringAsFixed(1),
+          style: const TextStyle(fontSize: 13, color: Colors.black),
+        ),
+      ],
+    );
   }
 
   @override
@@ -317,51 +365,74 @@ class _ChatScreenState extends State<ChatScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.receiverName),
+        toolbarHeight: 64,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              widget.receiverName.isNotEmpty ? widget.receiverName : 'Chat',
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            ),
+            if (_receiverRating != null && _receiverRating! > 0)
+              _ratingBadge(_receiverRating!)
+            else
+              // Reserve space so the AppBar height doesn't shift when rating loads
+              const SizedBox(height: 16),
+          ],
+        ),
         actions: [
           if (_loadingClaim)
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 16),
               child: Center(
                 child: SizedBox(
-                  width: 16, height: 16,
+                  width: 16,
+                  height: 16,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 ),
               ),
             )
           else ...[
-            // Claim Item button (no security questions path)
             if (_canSubmitClaim)
               _submittingClaim
                   ? const Padding(
                       padding: EdgeInsets.symmetric(horizontal: 16),
                       child: Center(
                         child: SizedBox(
-                          width: 20, height: 20,
+                          width: 20,
+                          height: 20,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         ),
                       ),
                     )
                   : TextButton.icon(
                       onPressed: () => _submitClaimFromChat(supabaseService),
-                      icon: const Icon(Icons.assignment_turned_in_outlined,
-                          color: Colors.black),
+                      icon: const Icon(
+                        Icons.assignment_turned_in_outlined,
+                        color: Colors.black,
+                      ),
                       label: const Text(
                         'Claim Item',
                         style: TextStyle(
-                            color: Colors.black, fontWeight: FontWeight.w600),
+                          color: Colors.black,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
-            // Got Item Back button — shows whenever there's an approved claim,
-            // even if the user closed and reopened the chat
             if (_activeClaim != null && _isPoster && !_handoffDone)
               TextButton.icon(
                 onPressed: () => _onGotItemBack(supabaseService),
-                icon: const Icon(Icons.check_circle_outline, color: Colors.green),
+                icon: const Icon(
+                  Icons.check_circle_outline,
+                  color: Colors.green,
+                ),
                 label: const Text(
                   'Got Item Back',
                   style: TextStyle(
-                      color: Colors.green, fontWeight: FontWeight.w600),
+                    color: Colors.green,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
           ],
@@ -383,7 +454,6 @@ class _ChatScreenState extends State<ChatScreen> {
             padding: const EdgeInsets.all(8.0),
             child: Column(
               children: [
-                // Claim review banner — poster sees Q&A + approve/reject
                 if (!_loadingPendingClaim && _pendingClaim != null)
                   ClaimReviewBanner(
                     claim: _pendingClaim!,
@@ -400,13 +470,14 @@ class _ChatScreenState extends State<ChatScreen> {
                     },
                   ),
 
-                // Item context banner
                 if (widget.itemContext != null)
                   Container(
                     width: double.infinity,
                     margin: const EdgeInsets.only(bottom: 8),
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 10),
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.blue.shade50,
                       borderRadius: BorderRadius.circular(8),
@@ -414,38 +485,48 @@ class _ChatScreenState extends State<ChatScreen> {
                     ),
                     child: Row(
                       children: [
-                        Icon(Icons.inventory_2_outlined,
-                            color: Colors.blue.shade600, size: 16),
+                        Icon(
+                          Icons.inventory_2_outlined,
+                          color: Colors.blue.shade600,
+                          size: 16,
+                        ),
                         const SizedBox(width: 8),
                         Text(
                           'About: ${widget.itemContext}',
                           style: TextStyle(
-                              fontSize: 13,
-                              color: Colors.blue.shade800,
-                              fontWeight: FontWeight.w500),
+                            fontSize: 13,
+                            color: Colors.blue.shade800,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                         if (_claimSubmitted) ...[
                           const Spacer(),
-                          Icon(Icons.check_circle,
-                              color: Colors.green.shade600, size: 16),
+                          Icon(
+                            Icons.check_circle,
+                            color: Colors.green.shade600,
+                            size: 16,
+                          ),
                           const SizedBox(width: 4),
                           Text(
                             'Claim submitted',
                             style: TextStyle(
-                                fontSize: 12, color: Colors.green.shade700),
+                              fontSize: 12,
+                              color: Colors.green.shade700,
+                            ),
                           ),
                         ],
                       ],
                     ),
                   ),
 
-                // Handoff banner
                 if (_activeClaim != null && _isPoster && !_handoffDone)
                   Container(
                     width: double.infinity,
                     margin: const EdgeInsets.only(bottom: 8),
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 10),
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.green.shade50,
                       borderRadius: BorderRadius.circular(8),
@@ -453,14 +534,19 @@ class _ChatScreenState extends State<ChatScreen> {
                     ),
                     child: Row(
                       children: [
-                        Icon(Icons.info_outline,
-                            color: Colors.green.shade700, size: 16),
+                        Icon(
+                          Icons.info_outline,
+                          color: Colors.green.shade700,
+                          size: 16,
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             'Coordinate a pickup spot, then tap "Got Item Back" once it\'s returned.',
                             style: TextStyle(
-                                fontSize: 12, color: Colors.green.shade800),
+                              fontSize: 12,
+                              color: Colors.green.shade800,
+                            ),
                           ),
                         ),
                       ],

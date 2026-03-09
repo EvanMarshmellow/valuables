@@ -5,6 +5,7 @@ import '../models/user.dart' as models;
 import '../models/claim.dart';
 // import 'package:flutter/material.dart';
 import '../screens/chat/message.dart';
+import 'dart:typed_data';
 
 class SupabaseService {
   final SupabaseClient _client;
@@ -53,6 +54,56 @@ class SupabaseService {
 
     if (response == null) return null;
     return models.User.fromJson(response);
+  }
+
+  /// Fetches the average rating for a given user directly from the ratings table.
+  /// This is more reliable than reading users.rating which can fall out of sync.
+  Future<double?> getUserRating(String userId) async {
+    final response = await _client
+        .from('ratings')
+        .select('rating')
+        .eq('rated_id', userId);
+
+    final list = response as List;
+    if (list.isEmpty) return null;
+
+    final avg =
+        list
+            .map((r) => (r['rating'] as num).toDouble())
+            .reduce((a, b) => a + b) /
+        list.length;
+    return avg;
+  }
+
+  /// Fetches username from users table and computes live average rating
+  /// from the ratings table. Returns a map with 'username' and 'rating' keys.
+  Future<Map<String, dynamic>?> getUsernameAndRating(String userId) async {
+    // Fetch username
+    final userRes = await _client
+        .from('users')
+        .select('username')
+        .eq('id', userId)
+        .maybeSingle();
+
+    if (userRes == null) return null;
+
+    // Compute live average from ratings table
+    final ratingsRes = await _client
+        .from('ratings')
+        .select('rating')
+        .eq('rated_id', userId);
+
+    final list = ratingsRes as List;
+    double? avg;
+    if (list.isNotEmpty) {
+      avg =
+          list
+              .map((r) => (r['rating'] as num).toDouble())
+              .reduce((a, b) => a + b) /
+          list.length;
+    }
+
+    return {'username': userRes['username'], 'rating': avg};
   }
 
   // Update username
@@ -239,11 +290,14 @@ class SupabaseService {
   }) async {
     if (!isLoggedIn) throw Exception('Must be logged in');
 
-    await _client.from('claims').update({
-      'status': 'pending',
-      'updated_at': DateTime.now().toIso8601String(),
-      'resolved_at': null,
-    }).eq('id', claimId);
+    await _client
+        .from('claims')
+        .update({
+          'status': 'pending',
+          'updated_at': DateTime.now().toIso8601String(),
+          'resolved_at': null,
+        })
+        .eq('id', claimId);
 
     await updateItemStatus(
       itemId: itemId,
@@ -294,17 +348,16 @@ class SupabaseService {
     final ratings = (response as List).map((r) => r['rating'] as int).toList();
     final avg = ratings.reduce((a, b) => a + b) / ratings.length;
 
-    await _client.from('users').update({
-      'rating': avg,
-    }).eq('id', ratedUserId);
+    await _client.from('users').update({'rating': avg}).eq('id', ratedUserId);
   }
 
   Future<void> resolveClaim(String claimId) async {
     if (!isLoggedIn) throw Exception('Must be logged in');
 
-    await _client.from('claims').update({
-      'status': 'resolved',
-    }).eq('id', claimId);
+    await _client
+        .from('claims')
+        .update({'status': 'resolved'})
+        .eq('id', claimId);
   }
 
   Future<Claim?> getApprovedClaimBetween(String otherUserId) async {
@@ -431,5 +484,35 @@ class SupabaseService {
         .stream(primaryKey: ['id'])
         // We don't care about the data here, just that SOMETHING changed
         .map((_) {});
+  }
+  Future<String> uploadProfilePicture(Uint8List imageBytes) async {
+    if (!isLoggedIn) throw Exception('Must be logged in');
+
+    final path = '${currentUserId!}.jpg';
+
+    await _client.storage.from('avatars').uploadBinary(
+      path,
+      imageBytes,
+      fileOptions: const FileOptions(contentType: 'image/jpeg', upsert: true),
+    );
+
+    final publicUrl = _client.storage.from('avatars').getPublicUrl(path);
+
+    await _client
+        .from('users')
+        .update({'profile_pic': publicUrl})
+        .eq('id', currentUserId!);
+
+    return publicUrl;
+  }
+
+  Future<void> deleteFoundItem(String itemId) async {
+    if (!isLoggedIn) throw Exception('Must be logged in');
+    await _client.from('found_item_pin').delete().eq('id', itemId);
+  }
+
+  Future<void> deleteLostItem(String itemId) async {
+    if (!isLoggedIn) throw Exception('Must be logged in');
+    await _client.from('lost_item_pin').delete().eq('id', itemId);
   }
 }

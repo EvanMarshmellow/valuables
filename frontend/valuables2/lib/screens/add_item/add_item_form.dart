@@ -389,7 +389,6 @@ class _AddItemFormState extends State<AddItemForm> {
           'item_description': _descriptionController.text.trim(),
           'date_lost': dateTime,
           'date_posted': DateTime.now().toIso8601String(),
-          'security_questions': {},
           'security_questions': _securityQuestionController.text.trim().isNotEmpty
               ? [{'question': _securityQuestionController.text.trim()}]
               : [],
