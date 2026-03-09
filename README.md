@@ -26,6 +26,68 @@ Our living doc: https://docs.google.com/document/d/1iF8nfwGuj0K-hpLh1iN-1OKtf7ws
 - **Status Reports:** Weekly goals and progress report of the week
 - **frontend/valubales2:** Flutter app for the frontend
 
+```
+lib/
+├── main.dart                                         # App entry point; initialises Supabase connection and bootstraps the widget tree
+│
+├── models/
+│   ├── claim.dart                                    # Data model for an ownership claim on a lost/found item (status, claimant, security answers)
+│   ├── found_item.dart                               # Data model for a reported found item (location, description, image, status)
+│   ├── item_match.dart                               # Data model pairing a lost item with a found item candidate, including a 0–100 match score and reason
+│   ├── lost_item.dart                                # Data model for a reported lost item (location, description, optional bounty, status)
+│   └── user.dart                                     # Data model for an app user (username, email, profile pic, rating, location)
+│
+├── screens/
+│   ├── add_item/
+│   │   ├── add_item_form.dart                        # Stateful form for submitting a lost or found item (type, description, photo, date, security questions)
+│   │   ├── add_item_screen.dart                      # Scaffold/page wrapper that hosts AddItemForm with an app bar
+│   │   ├── add_item_success_dialog.dart              # Modal confirmation dialog shown after a new item is successfully submitted
+│   │   └── location_picker_screen.dart               # Interactive map screen for selecting the exact location of a lost/found item
+│   │
+│   ├── chat/
+│   │   ├── chat_bubble.dart                          # Single chat message bubble widget (colour-coded by sender, with timestamp and read indicator)
+│   │   ├── chat_list_screen.dart                     # Screen listing all of the current user's active conversations with profile pictures
+│   │   ├── chat_screen.dart                          # Full messaging screen for a single conversation, with claim-context banner and real-time messages
+│   │   ├── mark_as_read.dart                         # Widget that marks an incoming message as read on the server and shows a read/unread icon
+│   │   └── message.dart                              # Data model for a single chat message (content, sender, recipient, timestamp, read status)
+│   │
+│   ├── claims/
+│   │   ├── claim_form_screen.dart                    # Full-page form where a user answers security questions and adds a message to claim an item
+│   │   ├── item_detail_screen.dart                   # Detailed view of a single lost/found item with poster info and options to claim or chat
+│   │   └── my_claims_screen.dart                     # Tabbed screen showing claims the user has submitted and claims made on their own items
+│   │
+│   ├── home/
+│   │   ├── found_items_list.dart                     # Scrollable list of recently reported found items fetched from Supabase
+│   │   ├── home_screen.dart                          # Main feed screen with category filters, search bar, and combined lost/found item listings
+│   │   ├── lost_items_list.dart                      # (Currently commented out) Scrollable list of recently reported lost items
+│   │   └── recommendations_screen.dart               # Shows AI-matched found items ranked by similarity to the current user's lost items
+│   │
+│   ├── login/
+│   │   └── login_screen.dart                         # Email/password login screen with error handling and a link to sign up
+│   │
+│   ├── map/
+│   │   └── map_screen.dart                           # Interactive map displaying lost and found item pins with live location tracking and search
+│   │
+│   ├── profile/
+│   │   ├── profile_screen.dart                       # Private profile screen for editing username, profile picture, and viewing own posted items
+│   │   └── public_profile_screen.dart                # Read-only profile view shown when tapping another user's name or avatar
+│   │
+│   └── signup/
+│       └── signup_screen.dart                        # New account registration screen (email, password, confirm password) with Supabase sign-up
+│
+├── services/
+│   ├── content_moderation_service.dart               # Checks uploaded images for inappropriate content via the Sightengine API before saving
+│   ├── image_embedding_service.dart                  # Generates 512-dimensional CLIP embeddings for item images via HuggingFace, used in visual matching
+│   ├── matching_service.dart                         # Scores lost-vs-found item pairs (0–100) using item type, semantic text embeddings, location, and date
+│   └── supabase_service.dart                         # Central data-access layer wrapping all Supabase calls (auth, CRUD for items/claims/messages/users)
+│
+└── widgets/
+    ├── bottom_nav_bar.dart                           # Persistent bottom navigation bar linking Home, Add Item, Map, Chat, and Profile screens
+    ├── claim_review_banner.dart                      # Banner shown at the top of a chat screen allowing a finder to approve or reject a pending claim
+    └── security_question_dialog.dart                 # (Deprecated) Legacy dialog for answering a single security question when claiming an item
+```
+
+
 ## Installation and Testing Instructions
 
 ```bash
