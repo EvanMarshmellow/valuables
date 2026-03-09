@@ -48,11 +48,14 @@ class _ValuablesMapScreenState extends State<MapScreen> {
   // ------------------------------
   Future<void> loadMarkers() async {
     try {
-      // Filter out resolved items so they no longer appear on the map
-      final lostResponse =
-          await Supabase.instance.client.from('lost_item_pin').select().neq('status', 'resolved');
-      final foundResponse =
-          await Supabase.instance.client.from('found_item_pin').select().neq('status', 'resolved');
+      final lostResponse = await Supabase.instance.client
+          .from('lost_item_pin')
+          .select()
+          .neq('status', 'resolved');
+      final foundResponse = await Supabase.instance.client
+          .from('found_item_pin')
+          .select()
+          .neq('status', 'resolved');
 
       final List<_ItemData> items = [];
 
@@ -131,21 +134,24 @@ class _ValuablesMapScreenState extends State<MapScreen> {
     return items.map((item) {
       final color = item.isLost ? const Color(0xFFE53935) : const Color(0xFF2E7D32);
       final icon = _iconForType(item.itemType);
+      final hasImage = item.imageUrl != null && item.imageUrl!.isNotEmpty;
+
       return Marker(
         point: item.point,
-        width: 44,
-        height: 54,
+        width: 54,
+        height: 64,
         child: GestureDetector(
           onTap: () => _showItemDetail(item),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 40,
-                height: 40,
+                width: 50,
+                height: 50,
                 decoration: BoxDecoration(
                   color: color,
                   shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 2),
                   boxShadow: [
                     BoxShadow(
                       color: color.withValues(alpha: 0.45),
@@ -154,7 +160,18 @@ class _ValuablesMapScreenState extends State<MapScreen> {
                     ),
                   ],
                 ),
-                child: Icon(icon, color: Colors.white, size: 20),
+                child: hasImage
+                    ? ClipOval(
+                  child: Image.network(
+                    item.imageUrl!,
+                    width: 50,
+                    height: 50,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) =>
+                        Icon(icon, color: Colors.white, size: 24),
+                  ),
+                )
+                    : Icon(icon, color: Colors.white, size: 24),
               ),
               CustomPaint(
                 size: const Size(12, 8),
@@ -200,7 +217,7 @@ class _ValuablesMapScreenState extends State<MapScreen> {
                   ),
                 ),
 
-                // Badge row
+                // Badge + title row
                 Row(
                   children: [
                     Container(
@@ -238,26 +255,31 @@ class _ValuablesMapScreenState extends State<MapScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                // Image
-                if (item.imageUrl != null && item.imageUrl!.isNotEmpty)
+                // Image — fixed height, letterboxed with black bars
+                if (item.imageUrl != null && item.imageUrl!.isNotEmpty) ...[
                   ClipRRect(
                     borderRadius: BorderRadius.circular(12),
-                    child: Image.network(
-                      item.imageUrl!,
+                    child: Container(
                       width: double.infinity,
-                      height: 220,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, e, st) => Container(
-                        height: 220,
-                        color: Colors.grey.shade100,
-                        alignment: Alignment.center,
-                        child: Icon(Icons.broken_image,
-                            color: Colors.grey.shade400, size: 48),
+                      height: 200,
+                      color: Colors.black,
+                      child: Image.network(
+                        item.imageUrl!,
+                        width: double.infinity,
+                        height: 200,
+                        fit: BoxFit.contain,
+                        errorBuilder: (context, e, st) => Container(
+                          height: 200,
+                          color: Colors.grey.shade100,
+                          alignment: Alignment.center,
+                          child: Icon(Icons.broken_image,
+                              color: Colors.grey.shade400, size: 48),
+                        ),
                       ),
                     ),
                   ),
-                if (item.imageUrl != null && item.imageUrl!.isNotEmpty)
                   const SizedBox(height: 16),
+                ],
 
                 // Description
                 if (item.description.isNotEmpty) ...[
@@ -433,12 +455,10 @@ class _ValuablesMapScreenState extends State<MapScreen> {
               children: [
                 TileLayer(
                   urlTemplate:
-                      "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+                  "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
                   userAgentPackageName: 'com.example.valuables2',
                 ),
-
                 MarkerLayer(markers: _markers),
-
                 if (userLocation != null)
                   MarkerLayer(
                     markers: [
@@ -457,7 +477,6 @@ class _ValuablesMapScreenState extends State<MapScreen> {
         ],
       ),
 
-      // BUTTONS
       floatingActionButton: Column(
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
@@ -530,13 +549,18 @@ class _FilterChip extends StatelessWidget {
             color: active ? activeColor : Colors.grey.shade300,
           ),
           boxShadow: active
-              ? [BoxShadow(color: activeColor.withValues(alpha: 0.3), blurRadius: 6, offset: const Offset(0, 2))]
+              ? [BoxShadow(
+              color: activeColor.withValues(alpha: 0.3),
+              blurRadius: 6,
+              offset: const Offset(0, 2))]
               : [],
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 14, color: active ? Colors.white : Colors.grey.shade600),
+            Icon(icon,
+                size: 14,
+                color: active ? Colors.white : Colors.grey.shade600),
             const SizedBox(width: 5),
             Text(
               label,
