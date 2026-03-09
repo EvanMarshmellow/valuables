@@ -14,8 +14,6 @@ class ItemDetailScreen extends StatefulWidget {
 }
 
 class _ItemDetailScreenState extends State<ItemDetailScreen> {
-  // Initialized in didChangeDependencies so context.read<> is safe,
-  // and _service is ready before the first build() call.
   SupabaseService? _service;
   String? _posterUsername;
   String? _posterId;
@@ -26,7 +24,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   bool get _isFoundItem => widget.item['_table'] == 'found';
   bool get _isMyItem =>
       _service != null &&
-      widget.item['user_id'] == _service!.currentUserId;
+          widget.item['user_id'] == _service!.currentUserId;
   String get _itemStatus => widget.item['status'] ?? 'active';
 
   @override
@@ -144,8 +142,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                           style: TextStyle(
                               fontWeight: FontWeight.bold, fontSize: 16)),
                       Text('Answer to unlock messaging',
-                          style:
-                              TextStyle(color: Colors.grey, fontSize: 12)),
+                          style: TextStyle(color: Colors.grey, fontSize: 12)),
                     ],
                   ),
                 ),
@@ -190,7 +187,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                   Navigator.pop(ctx);
                   _navigateToChat(
                     verificationAnswer:
-                        '[Verification] Q: $question\nA: $answer',
+                    '[Verification] Q: $question\nA: $answer',
                   );
                 },
                 style: ElevatedButton.styleFrom(
@@ -200,8 +197,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                       borderRadius: BorderRadius.circular(12)),
                 ),
                 child: const Text('Submit & Message Poster',
-                    style: TextStyle(
-                        fontSize: 15, fontWeight: FontWeight.bold)),
+                    style:
+                    TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
               ),
             ),
           ],
@@ -215,6 +212,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     final item = widget.item;
     final imageUrl = item['image_url'] as String?;
     final isFound = _isFoundItem;
+    final hasImage = imageUrl != null && imageUrl.isNotEmpty;
 
     final rawQuestions = item['security_questions'];
     List<String> questionTexts = [];
@@ -237,9 +235,9 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
 
     final bool canClaim =
         !_isMyItem &&
-        (_service?.isLoggedIn ?? false) &&
-        _itemStatus == 'active' &&
-        questionTexts.isNotEmpty;
+            (_service?.isLoggedIn ?? false) &&
+            _itemStatus == 'active' &&
+            questionTexts.isNotEmpty;
 
     final bool canMessage =
         !_isMyItem && (_service?.isLoggedIn ?? false) && _posterId != null;
@@ -248,20 +246,43 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       backgroundColor: Colors.white,
       body: CustomScrollView(
         slivers: [
-          // ── Hero image app bar ───────────────────────────────────────
-          SliverAppBar(
-            expandedHeight: 280,
-            pinned: true,
-            backgroundColor: Colors.white,
-            foregroundColor: Colors.black,
-            flexibleSpace: FlexibleSpaceBar(
-              background: imageUrl != null && imageUrl.isNotEmpty
-                  ? Image.network(
-                      imageUrl,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => _imagePlaceholder(),
-                    )
-                  : _imagePlaceholder(),
+          // ── Hero image — fixed height, letterboxed ────────────────────
+          SliverToBoxAdapter(
+            child: Stack(
+              children: [
+                Container(
+                  height: 260,
+                  width: double.infinity,
+                  color: Colors.black,
+                  child: hasImage
+                      ? Image.network(
+                    imageUrl,
+                    height: 260,
+                    width: double.infinity,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) => _imagePlaceholder(),
+                  )
+                      : _imagePlaceholder(),
+                ),
+                Positioned(
+                  top: MediaQuery.of(context).padding.top + 8,
+                  left: 8,
+                  child: SafeArea(
+                    child: IconButton(
+                      icon: Icon(
+                        Icons.arrow_back,
+                        color: hasImage ? Colors.white : Colors.black,
+                      ),
+                      onPressed: () => Navigator.pop(context),
+                      style: IconButton.styleFrom(
+                        backgroundColor: hasImage
+                            ? Colors.black.withValues(alpha: 0.4)
+                            : Colors.transparent,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
 
@@ -271,7 +292,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // ── Status badges ────────────────────────────────────
+                  // ── Status badges ──────────────────────────────────────
                   Row(
                     children: [
                       Container(
@@ -355,7 +376,6 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                   const Divider(),
                   const SizedBox(height: 12),
 
-                  // ── Posted by row with inline rating ─────────────────
                   _posterRow(),
 
                   const SizedBox(height: 10),
@@ -387,7 +407,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                   const Divider(),
                   const SizedBox(height: 12),
 
-                  // ── Action section ───────────────────────────────────
+                  // ── Action section ─────────────────────────────────────
                   if (!(_service?.isLoggedIn ?? false))
                     _infoBox(
                       Icons.info_outline,
@@ -403,99 +423,95 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                       Colors.grey.shade600,
                     )
                   else if (_itemStatus != 'active')
-                    _infoBox(
-                      Icons.check_circle_outline,
-                      'This item has already been $_itemStatus.',
-                      Colors.grey.shade100,
-                      Colors.grey.shade600,
-                    )
-                  else if (questionTexts.isEmpty) ...[
-                    const Text(
-                      'Interested in this item?',
-                      style: TextStyle(
-                          fontSize: 17, fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Message the poster directly to discuss.',
-                      style: TextStyle(
-                          fontSize: 14, color: Colors.grey.shade600),
-                    ),
-                    const SizedBox(height: 16),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 52,
-                      child: ElevatedButton.icon(
-                        onPressed:
-                            canMessage ? () => _navigateToChat() : null,
-                        icon: const Icon(Icons.chat_bubble_outline),
-                        label: const Text('Message Poster',
-                            style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold)),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.black,
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12)),
+                      _infoBox(
+                        Icons.check_circle_outline,
+                        'This item has already been $_itemStatus.',
+                        Colors.grey.shade100,
+                        Colors.grey.shade600,
+                      )
+                    else if (questionTexts.isEmpty) ...[
+                        const Text(
+                          'Interested in this item?',
+                          style:
+                          TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                         ),
-                      ),
-                    ),
-                  ] else ...[
-                    const Text(
-                      'Think this is yours?',
-                      style: TextStyle(
-                          fontSize: 17, fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Answer the verification question set by the finder to start a conversation.',
-                      style: TextStyle(
-                          fontSize: 14, color: Colors.grey.shade600),
-                    ),
-                    const SizedBox(height: 16),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 52,
-                      child: ElevatedButton.icon(
-                        onPressed: canMessage
-                            ? () =>
+                        const SizedBox(height: 6),
+                        Text(
+                          'Message the poster directly to discuss.',
+                          style:
+                          TextStyle(fontSize: 14, color: Colors.grey.shade600),
+                        ),
+                        const SizedBox(height: 16),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 52,
+                          child: ElevatedButton.icon(
+                            onPressed: canMessage ? () => _navigateToChat() : null,
+                            icon: const Icon(Icons.chat_bubble_outline),
+                            label: const Text('Message Poster',
+                                style: TextStyle(
+                                    fontSize: 16, fontWeight: FontWeight.bold)),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.black,
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12)),
+                            ),
+                          ),
+                        ),
+                      ] else ...[
+                        const Text(
+                          'Think this is yours?',
+                          style:
+                          TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Answer the verification question set by the finder to start a conversation.',
+                          style:
+                          TextStyle(fontSize: 14, color: Colors.grey.shade600),
+                        ),
+                        const SizedBox(height: 16),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 52,
+                          child: ElevatedButton.icon(
+                            onPressed: canMessage
+                                ? () =>
                                 _showVerificationDialog(questionTexts.first)
-                            : null,
-                        icon: const Icon(Icons.lock_open_outlined),
-                        label: const Text('Answer & Message Poster',
-                            style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold)),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.black,
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12)),
+                                : null,
+                            icon: const Icon(Icons.lock_open_outlined),
+                            label: const Text('Answer & Message Poster',
+                                style: TextStyle(
+                                    fontSize: 16, fontWeight: FontWeight.bold)),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.black,
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12)),
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 48,
-                      child: OutlinedButton.icon(
-                        onPressed:
-                            canClaim ? _navigateToClaimForm : null,
-                        icon: const Icon(
-                            Icons.assignment_turned_in_outlined,
-                            size: 18),
-                        label: const Text('Submit Formal Claim',
-                            style: TextStyle(fontSize: 15)),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.black,
-                          side: const BorderSide(color: Colors.black),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12)),
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 48,
+                          child: OutlinedButton.icon(
+                            onPressed: canClaim ? _navigateToClaimForm : null,
+                            icon: const Icon(
+                                Icons.assignment_turned_in_outlined,
+                                size: 18),
+                            label: const Text('Submit Formal Claim',
+                                style: TextStyle(fontSize: 15)),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: Colors.black,
+                              side: const BorderSide(color: Colors.black),
+                              shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12)),
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                  ],
+                      ],
 
                   const SizedBox(height: 32),
                 ],
@@ -507,7 +523,6 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     );
   }
 
-  /// "Posted by" row with username + star rating badge inline.
   Widget _posterRow() {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -577,11 +592,11 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   }
 
   Widget _detailRow(
-    IconData icon,
-    String label,
-    String value, {
-    Color? valueColor,
-  }) {
+      IconData icon,
+      String label,
+      String value, {
+        Color? valueColor,
+      }) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -593,8 +608,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             children: [
               Text(
                 label,
-                style:
-                    TextStyle(fontSize: 12, color: Colors.grey.shade500),
+                style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
               ),
               const SizedBox(height: 2),
               Text(
@@ -625,8 +639,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           Icon(icon, color: fg, size: 20),
           const SizedBox(width: 10),
           Expanded(
-            child:
-                Text(message, style: TextStyle(color: fg, fontSize: 14)),
+            child: Text(message, style: TextStyle(color: fg, fontSize: 14)),
           ),
         ],
       ),
@@ -635,6 +648,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
 
   Widget _imagePlaceholder() {
     return Container(
+      height: 220,
+      width: double.infinity,
       color: Colors.grey.shade200,
       child: const Center(
         child: Icon(Icons.image, size: 80, color: Colors.grey),
