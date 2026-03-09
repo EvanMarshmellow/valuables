@@ -19,7 +19,7 @@ Our living doc: https://docs.google.com/document/d/1iF8nfwGuj0K-hpLh1iN-1OKtf7ws
 
 - **Frontend:** Flutter
 - **Backend/Database:** Supabase
-- **ML/AI:** TBD (for item categorization)
+- **ML/AI:** Sightengine
 
 ## Folder Layout
 
