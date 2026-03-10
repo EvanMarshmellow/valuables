@@ -1,5 +1,7 @@
 # Miscellaneous
 .env
+assets/config.env
+config.env
 *.class
 *.log
 *.pyc
