@@ -182,7 +182,13 @@ To checkout the beta version of our app run this command
 git checkout v1.0.0-beta
 ```
 ## Gamma Release
-To checkout the beta version of our app run this command
+To checkout the Gamma version of our app run this command
 ``` bash
 git checkout gamma-release
+```
+
+## Final Release
+To checkout the Final version of our app run this command
+``` bash
+git checkout final-release
 ```
