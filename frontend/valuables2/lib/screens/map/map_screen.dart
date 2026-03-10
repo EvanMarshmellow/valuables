@@ -167,7 +167,7 @@ class _ValuablesMapScreenState extends State<MapScreen> {
                     width: 50,
                     height: 50,
                     fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) =>
+                    errorBuilder: (_, _, _) =>
                         Icon(icon, color: Colors.white, size: 24),
                   ),
                 )
