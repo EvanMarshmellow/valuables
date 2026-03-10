@@ -11,6 +11,10 @@ Our goals are
 
 Our living doc: https://docs.google.com/document/d/1iF8nfwGuj0K-hpLh1iN-1OKtf7wsrf0dSilNMW6BSQw/edit?usp=sharing
 
+## Documents
+- **User Documentation:** located at user_doc.md
+- **Developer Documentation:** located at dev_doc.md
+
 ## UW Valuables2
 
 - [Living Project Document](https://docs.google.com/document/d/1iF8nfwGuj0K-hpLh1iN-1OKtf7wsrf0dSilNMW6BSQw/edit?usp=sharing)
@@ -20,6 +24,12 @@ Our living doc: https://docs.google.com/document/d/1iF8nfwGuj0K-hpLh1iN-1OKtf7ws
 - **Frontend:** Flutter
 - **Backend/Database:** Supabase
 - **ML/AI:** Sightengine
+- **Deployment** Netlify
+
+## Gen AI used for code development
+
+- **Claude**
+- **Gemini**
 
 ## Folder Layout
 
