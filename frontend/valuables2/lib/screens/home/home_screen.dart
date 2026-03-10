@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../claims/item_detail_screen.dart';
+import 'recommendations_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -26,15 +27,18 @@ class _HomeScreenState extends State<HomeScreen> {
     {'label': 'Other', 'icon': Icons.category},
   ];
 
-  Future<List<Map<String, dynamic>>> _fetchItems() async {
-    final foundRes = await Supabase.instance.client
+  Future<({List<Map<String, dynamic>> items, Map<String, double> ratings})>
+  _fetchItemsWithRatings() async {
+    final client = Supabase.instance.client;
+
+    final foundRes = await client
         .from('found_item_pin')
         .select()
         .eq('status', 'active')
         .order('created_at', ascending: false)
         .limit(20);
 
-    final lostRes = await Supabase.instance.client
+    final lostRes = await client
         .from('lost_item_pin')
         .select()
         .eq('status', 'active')
@@ -42,29 +46,40 @@ class _HomeScreenState extends State<HomeScreen> {
         .limit(20);
 
     final found = (foundRes as List)
-        .map(
-          (e) => <String, dynamic>{
-            ...(e as Map<String, dynamic>),
-            '_table': 'found',
-          },
-        )
+        .map((e) => <String, dynamic>{...(e as Map<String, dynamic>), '_table': 'found'})
         .toList();
     final lost = (lostRes as List)
-        .map(
-          (e) => <String, dynamic>{
-            ...(e as Map<String, dynamic>),
-            '_table': 'lost',
-          },
-        )
+        .map((e) => <String, dynamic>{...(e as Map<String, dynamic>), '_table': 'lost'})
         .toList();
 
     final all = [...found, ...lost];
-    all.sort(
-      (a, b) => DateTime.parse(
-        b['created_at'],
-      ).compareTo(DateTime.parse(a['created_at'])),
-    );
-    return all;
+    all.sort((a, b) =>
+        DateTime.parse(b['created_at']).compareTo(DateTime.parse(a['created_at'])));
+
+    final posterIds = all
+        .map((item) => item['user_id'] as String?)
+        .where((id) => id != null)
+        .toSet()
+        .cast<String>()
+        .toList();
+
+    final Map<String, double> ratings = {};
+    if (posterIds.isNotEmpty) {
+      final usersRes = await client
+          .from('users')
+          .select('id, rating')
+          .inFilter('id', posterIds);
+
+      for (final row in (usersRes as List)) {
+        final id = row['id'] as String?;
+        final raw = row['rating'];
+        if (id != null && raw != null) {
+          ratings[id] = (raw as num).toDouble();
+        }
+      }
+    }
+
+    return (items: all, ratings: ratings);
   }
 
   List<Map<String, dynamic>> _filter(List<Map<String, dynamic>> items) {
@@ -73,11 +88,11 @@ class _HomeScreenState extends State<HomeScreen> {
       final desc = (item['item_description'] as String? ?? '').toLowerCase();
       final matchCat =
           _selectedCategory == 'All' ||
-          type.contains(_selectedCategory.toLowerCase());
+              type.contains(_selectedCategory.toLowerCase());
       final matchSearch =
           _searchQuery.isEmpty ||
-          type.contains(_searchQuery.toLowerCase()) ||
-          desc.contains(_searchQuery.toLowerCase());
+              type.contains(_searchQuery.toLowerCase()) ||
+              desc.contains(_searchQuery.toLowerCase());
       return matchCat && matchSearch;
     }).toList();
   }
@@ -92,25 +107,211 @@ class _HomeScreenState extends State<HomeScreen> {
     return '${diff.inDays}d ago';
   }
 
+  Widget _ratingChip(double rating) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.6),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.star, color: Colors.amber, size: 10),
+          const SizedBox(width: 2),
+          Text(
+            rating.toStringAsFixed(1),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGridItem(
+      Map<String, dynamic> item,
+      Map<String, double> ratings,
+      ) {
+    final isFound = item['_table'] == 'found';
+    final imageUrl = item['image_url'] as String?;
+    final posterId = item['user_id'] as String?;
+    final posterRating = posterId != null ? ratings[posterId] : null;
+    final hasImage = imageUrl != null && imageUrl.isNotEmpty;
+
+    return GestureDetector(
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => ItemDetailScreen(item: item)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Square image with letterboxing
+          Stack(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: AspectRatio(
+                  aspectRatio: 1,
+                  child: Container(
+                    color: Colors.black,
+                    child: hasImage
+                        ? Image.network(
+                      imageUrl,
+                      fit: BoxFit.contain, // letterbox, no crop/stretch
+                      errorBuilder: (_, __, ___) => _gridPlaceholder(),
+                    )
+                        : _gridPlaceholder(),
+                  ),
+                ),
+              ),
+
+              // Found / Lost badge
+              Positioned(
+                top: 6,
+                left: 6,
+                child: Container(
+                  padding:
+                  const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: isFound
+                        ? Colors.green.shade600
+                        : Colors.red.shade600,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    isFound ? 'Found' : 'Lost',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+
+              // Rating badge
+              if (posterRating != null && posterRating > 0)
+                Positioned(
+                  top: 6,
+                  right: 6,
+                  child: _ratingChip(posterRating),
+                ),
+            ],
+          ),
+
+          const SizedBox(height: 6),
+
+          // Item type
+          Text(
+            item['item_type'] ?? 'Unknown',
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 11,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+
+          // Description
+          Text(
+            item['item_description'] ?? '',
+            style: TextStyle(color: Colors.grey.shade600, fontSize: 9),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+
+          // Time ago
+          Text(
+            _timeAgo(item['created_at']),
+            style: TextStyle(color: Colors.grey.shade400, fontSize: 9),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _gridPlaceholder() {
+    return Container(
+      color: Colors.grey.shade200,
+      child: const Center(
+        child: Icon(Icons.image, size: 40, color: Colors.grey),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
-        child: FutureBuilder<List<Map<String, dynamic>>>(
-          future: _fetchItems(),
+        child: FutureBuilder<
+            ({List<Map<String, dynamic>> items, Map<String, double> ratings})>(
+          future: _fetchItemsWithRatings(),
           builder: (context, snapshot) {
             return CustomScrollView(
               slivers: [
+                // ── Header row ──────────────────────────────────────────
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Lost & Found',
+                          style: TextStyle(
+                              fontSize: 22, fontWeight: FontWeight.bold),
+                        ),
+                        GestureDetector(
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => const RecommendationsScreen()),
+                          ),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 7),
+                            decoration: BoxDecoration(
+                              color: Colors.orange.shade50,
+                              borderRadius: BorderRadius.circular(20),
+                              border:
+                              Border.all(color: Colors.orange.shade200),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.auto_awesome,
+                                    size: 16, color: Colors.orange.shade700),
+                                const SizedBox(width: 5),
+                                Text(
+                                  'Matches',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.orange.shade700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
                 // ── Search bar ──────────────────────────────────────────
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 10,
-                      ),
+                          horizontal: 16, vertical: 10),
                       decoration: BoxDecoration(
                         color: Colors.grey.shade100,
                         borderRadius: BorderRadius.circular(30),
@@ -151,17 +352,12 @@ class _HomeScreenState extends State<HomeScreen> {
                         final selected = _selectedCategory == cat['label'];
                         return GestureDetector(
                           onTap: () => setState(
-                            () => _selectedCategory = cat['label'] as String,
-                          ),
+                                  () => _selectedCategory = cat['label'] as String),
                           child: Container(
                             margin: const EdgeInsets.symmetric(
-                              horizontal: 4,
-                              vertical: 6,
-                            ),
+                                horizontal: 4, vertical: 6),
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 6,
-                            ),
+                                horizontal: 14, vertical: 6),
                             decoration: BoxDecoration(
                               color: selected ? Colors.black : Colors.white,
                               borderRadius: BorderRadius.circular(20),
@@ -176,7 +372,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                 Icon(
                                   cat['icon'] as IconData,
                                   size: 14,
-                                  color: selected ? Colors.white : Colors.black,
+                                  color:
+                                  selected ? Colors.white : Colors.black,
                                 ),
                                 const SizedBox(width: 5),
                                 Text(
@@ -198,7 +395,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
 
-                // ── Item list ────────────────────────────────────────────
+                // ── Grid ─────────────────────────────────────────────────
                 if (snapshot.connectionState == ConnectionState.waiting)
                   const SliverFillRemaining(
                     child: Center(child: CircularProgressIndicator()),
@@ -210,119 +407,32 @@ class _HomeScreenState extends State<HomeScreen> {
                 else
                   Builder(
                     builder: (context) {
-                      final items = _filter(snapshot.data ?? []);
+                      final data = snapshot.data!;
+                      final items = _filter(data.items);
+                      final ratings = data.ratings;
+
                       if (items.isEmpty) {
                         return const SliverFillRemaining(
                           child: Center(child: Text('No items found')),
                         );
                       }
-                      return SliverList(
-                        delegate: SliverChildBuilderDelegate((context, index) {
-                          final item = items[index];
-                          final isFound = item['_table'] == 'found';
-                          final imageUrl = item['image_url'] as String?;
 
-                          return GestureDetector(
-                            onTap: () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => ItemDetailScreen(item: item),
-                              ),
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 12,
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  // Card image
-                                  Stack(
-                                    children: [
-                                      ClipRRect(
-                                        borderRadius: BorderRadius.circular(12),
-                                        child:
-                                            imageUrl != null &&
-                                                imageUrl.isNotEmpty
-                                            ? Image.network(
-                                                imageUrl,
-                                                height: 220,
-                                                width: double.infinity,
-                                                fit: BoxFit.cover,
-                                                errorBuilder:
-                                                    (context, e, st) =>
-                                                        _imagePlaceholder(),
-                                              )
-                                            : _imagePlaceholder(),
-                                      ),
-                                      // Found / Lost badge
-                                      Positioned(
-                                        top: 12,
-                                        left: 12,
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 10,
-                                            vertical: 4,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: isFound
-                                                ? Colors.green.shade600
-                                                : Colors.red.shade600,
-                                            borderRadius: BorderRadius.circular(
-                                              20,
-                                            ),
-                                          ),
-                                          child: Text(
-                                            isFound ? 'Found' : 'Lost',
-                                            style: const TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 8),
-                                  // Item type + time
-                                  Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Text(
-                                        item['item_type'] ?? 'Unknown',
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 15,
-                                        ),
-                                      ),
-                                      Text(
-                                        _timeAgo(item['created_at']),
-                                        style: TextStyle(
-                                          color: Colors.grey.shade600,
-                                          fontSize: 13,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 2),
-                                  // Description
-                                  Text(
-                                    item['item_description'] ?? '',
-                                    style: TextStyle(
-                                      color: Colors.grey.shade600,
-                                      fontSize: 13,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        }, childCount: items.length),
+                      return SliverPadding(
+                        padding: const EdgeInsets.all(12),
+                        sliver: SliverGrid(
+                          gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 4,
+                            crossAxisSpacing: 8,
+                            mainAxisSpacing: 8,
+                            childAspectRatio: 0.65,
+                          ),
+                          delegate: SliverChildBuilderDelegate(
+                                (context, index) =>
+                                _buildGridItem(items[index], ratings),
+                            childCount: items.length,
+                          ),
+                        ),
                       );
                     },
                   ),
@@ -331,18 +441,6 @@ class _HomeScreenState extends State<HomeScreen> {
           },
         ),
       ),
-    );
-  }
-
-  Widget _imagePlaceholder() {
-    return Container(
-      height: 220,
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: Colors.grey.shade200,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: const Icon(Icons.image, size: 60, color: Colors.grey),
     );
   }
 }

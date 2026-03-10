@@ -24,7 +24,7 @@ class _AddItemFormState extends State<AddItemForm> {
   final ImagePicker _imagePicker = ImagePicker();
   DateTime? _foundDate;
   TimeOfDay? _foundTime;
-  File? _selectedImage;
+  XFile? _selectedImage;
   LatLng? _selectedLocation;
   bool _dateError = false;
   bool _isSubmitting = false;
@@ -152,7 +152,7 @@ class _AddItemFormState extends State<AddItemForm> {
                                 childDelegate: ListWheelChildLoopingListDelegate(
                                   children: List.generate(12, (i) => Center(
                                     child: Text('${i + 1}',
-                                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w500)),
+                                        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w500)),
                                   )),
                                 ),
                               ),
@@ -170,7 +170,7 @@ class _AddItemFormState extends State<AddItemForm> {
                                 childDelegate: ListWheelChildLoopingListDelegate(
                                   children: List.generate(60, (i) => Center(
                                     child: Text(i.toString().padLeft(2, '0'),
-                                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w500)),
+                                        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w500)),
                                   )),
                                 ),
                               ),
@@ -192,10 +192,10 @@ class _AddItemFormState extends State<AddItemForm> {
                                     ),
                                     alignment: Alignment.center,
                                     child: Text(period,
-                                      style: TextStyle(
-                                        color: selected ? Colors.white : Colors.black,
-                                        fontWeight: FontWeight.w600,
-                                      )),
+                                        style: TextStyle(
+                                          color: selected ? Colors.white : Colors.black,
+                                          fontWeight: FontWeight.w600,
+                                        )),
                                   ),
                                 );
                               }).toList(),
@@ -268,7 +268,7 @@ class _AddItemFormState extends State<AddItemForm> {
         imageQuality: 80,
       );
       if (pickedFile != null) {
-        setState(() { _selectedImage = File(pickedFile.path); });
+        setState(() { _selectedImage = pickedFile; });
       }
     } catch (e) {
       if (!mounted) return;
@@ -294,7 +294,7 @@ class _AddItemFormState extends State<AddItemForm> {
       }
 
       final pos = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high)
+          locationSettings: const LocationSettings(accuracy: LocationAccuracy.high)
       );
       return LatLng(pos.latitude, pos.longitude);
     } catch (e) {
@@ -343,10 +343,11 @@ class _AddItemFormState extends State<AddItemForm> {
         final fileExt = p.extension(_selectedImage!.path);
         final fileName = '${DateTime.now().millisecondsSinceEpoch}$fileExt';
         final filePath = '$userId/$fileName';
+        final bytes = await _selectedImage!.readAsBytes();
 
         await Supabase.instance.client.storage
             .from('item-images')
-            .upload(filePath, _selectedImage!);
+            .uploadBinary(filePath, bytes);
 
         imageUrl = Supabase.instance.client.storage
             .from('item-images')
@@ -355,7 +356,7 @@ class _AddItemFormState extends State<AddItemForm> {
 
       final dateTime = _foundTime != null
           ? DateTime(_foundDate!.year, _foundDate!.month, _foundDate!.day,
-              _foundTime!.hour, _foundTime!.minute).toIso8601String()
+          _foundTime!.hour, _foundTime!.minute).toIso8601String()
           : _foundDate!.toIso8601String();
 
       if (_isLostItem) {
@@ -509,23 +510,25 @@ class _AddItemFormState extends State<AddItemForm> {
                 border: Border.all(color: Colors.grey.shade300),
                 image: _selectedImage != null
                     ? DecorationImage(
-                        image: FileImage(_selectedImage!),
-                        fit: BoxFit.cover,
-                      )
+                  image: kIsWeb
+                      ? NetworkImage(_selectedImage!.path)
+                      : FileImage(File(_selectedImage!.path)) as ImageProvider,
+                  fit: BoxFit.cover,
+                )
                     : null,
               ),
               child: _selectedImage == null
                   ? Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.add_photo_alternate_outlined,
-                            size: 44, color: Colors.grey.shade400),
-                        const SizedBox(height: 8),
-                        Text('Tap to add photo',
-                            style: TextStyle(
-                                color: Colors.grey.shade500, fontSize: 13)),
-                      ],
-                    )
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.add_photo_alternate_outlined,
+                      size: 44, color: Colors.grey.shade400),
+                  const SizedBox(height: 8),
+                  Text('Tap to add photo',
+                      style: TextStyle(
+                          color: Colors.grey.shade500, fontSize: 13)),
+                ],
+              )
                   : null,
             ),
           ),
@@ -697,12 +700,12 @@ class _AddItemFormState extends State<AddItemForm> {
                 ),
                 suffixIcon: _securityQuestionController.text.isNotEmpty
                     ? IconButton(
-                        icon: const Icon(Icons.clear, size: 18),
-                        onPressed: () {
-                          _securityQuestionController.clear();
-                          setState(() {});
-                        },
-                      )
+                  icon: const Icon(Icons.clear, size: 18),
+                  onPressed: () {
+                    _securityQuestionController.clear();
+                    setState(() {});
+                  },
+                )
                     : null,
               ),
               onChanged: (_) => setState(() {}),
@@ -735,7 +738,7 @@ class _AddItemFormState extends State<AddItemForm> {
                     child: Text(
                       _foundDate != null
                           ? '${_foundDate!.month}/${_foundDate!.day}/${_foundDate!.year}'
-                              '${_foundTime != null ? '  ·  ${_foundTime!.format(context)}' : ''}'
+                          '${_foundTime != null ? '  ·  ${_foundTime!.format(context)}' : ''}'
                           : 'Select date & time',
                       style: TextStyle(
                         color: _foundDate != null ? Colors.black : Colors.grey.shade400,
@@ -782,7 +785,7 @@ class _AddItemFormState extends State<AddItemForm> {
                     child: Text(
                       _selectedLocation != null
                           ? '${_selectedLocation!.latitude.toStringAsFixed(5)}, '
-                              '${_selectedLocation!.longitude.toStringAsFixed(5)}'
+                          '${_selectedLocation!.longitude.toStringAsFixed(5)}'
                           : 'Tap to set location on map',
                       style: TextStyle(
                         color: _selectedLocation != null
@@ -813,14 +816,14 @@ class _AddItemFormState extends State<AddItemForm> {
               ),
               child: _isSubmitting
                   ? const SizedBox(
-                      height: 22,
-                      width: 22,
-                      child: CircularProgressIndicator(
-                          color: Colors.white, strokeWidth: 2),
-                    )
+                height: 22,
+                width: 22,
+                child: CircularProgressIndicator(
+                    color: Colors.white, strokeWidth: 2),
+              )
                   : const Text('Submit',
-                      style: TextStyle(
-                          fontSize: 16, fontWeight: FontWeight.w600)),
+                  style: TextStyle(
+                      fontSize: 16, fontWeight: FontWeight.w600)),
             ),
           ),
           const SizedBox(height: 16),
