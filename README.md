@@ -148,17 +148,21 @@ flutter test --coverage
 ```
 
 ## Functional Use Cases
-So far, when users open our app they are able to login. However, they must use the test email and password provided.
-After logging in, users are able to "Add an Item" by going to the add page, filling in a description, and submitting it.
-The new item is successfully added to the database of the app and automatically displayed on the homepage 
-so users are able to browse through all the items which are currently found and need to be claimed
-and items which are lost and need to be found. So this use case ensures that the frontend of our app is connected to the backed
-such that users are able to successfully add items to the app and all users are able to view them. 
+When users open our app they are able to login or signup by making their own account.
 
-The next use case we are working on is setting up the MAP UI so users are able to view the lost items and found items on a map
-where they will be pinned at the location lost/found. We are also working on setting up a profile page so users are able to create 
-an account with the desired email and password instead of the default test one. This will allow users to chat with each other so 
-they can communicate how to retrieve items.
+One use case we have is after logging in, users are able to "Add an Item" by going to the add page, filling in a description, and submitting it.
+The new item is successfully added to the database of the app and automatically displayed on the homepage 
+so users are able to browse through all the items that are currently found and need to be claimed
+and items that are lost and need to be found.  
+
+Another use case we have is that the user is able to browse the homepage, looking for items that might be theirs. If they have posted it before, 
+they can use our AI matching feature that looks for posts that are similar to theirs to see if someone has already found their item. 
+Through our homepage, they can message the user and submit a claim and arrange to meet up to give back the item
+
+The last functional use case we have is that a user can browse the map, looking for their item where they think they might have lost their item.
+To make this process easier, they can filter out to just see the found items on the map. Once they find their item, they can follow the use case
+above by searching for their item and messaging the finder.
+
 
 ## Beta Release
 To checkout the beta version of our app run this command
