@@ -1,10 +1,6 @@
 [build]
-  base = "frontend/valuables2"
-  command = "flutter build web --release"
+  command = "chmod +x netlify-build.sh && ./netlify-build.sh"
   publish = "frontend/valuables2/build/web"
-
-[build.environment]
-  FLUTTER_VERSION = "3.41.0"
 
 # Security headers
 [[headers]]
