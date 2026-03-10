@@ -11,30 +11,84 @@ At the highest level, there are many documentation documents, including develope
 
 The main folder is `frontend\valuables2`. This contains many control files, such as the `.env` file, and the `.yaml` files. There is also the README, which outlines flutter and how it works. The folders include the lib folder which has main source code (`main.dart`), as well as as `models/`, `screens/`, `services/`, and `widgets/`. The test folder has all the test files oraganized by category (see testing_doc.md). The android, ios, web, linux, macos, and windows folders are all platform-specific code. The .dart_tool folder includes configuration files. the build folder includes many assets useful for the app. Coverage is where to find test coverage information. 
 
+## Prerequisites
+
+### Windows Users
+Before installing Flutter, you need to set up the following components:
+
+#### Visual Studio (Required for Windows Desktop Development)
+1. Download and install **Visual Studio 2022** (Community edition is free)
+   - Visit: https://visualstudio.microsoft.com/downloads/
+2. During installation, select the **"Desktop development with C++"** workload
+3. Ensure these individual components are selected:
+   - MSVC v143 - VS 2022 C++ x64/x86 build tools
+   - Windows 10 SDK (or later)
+   - C++ CMake tools for Windows
+4. Complete the installation (this may take 10-30 minutes)
+
+#### Android SDK (Required for Android Development)
+1. Download and install **Android Studio**
+   - Visit: https://developer.android.com/studio
+2. Open Android Studio and complete the setup wizard
+3. The setup wizard will automatically download and install:
+   - Android SDK
+   - Android SDK Platform-Tools
+   - Android SDK Build-Tools
+4. Alternatively, you can install Android command line tools:
+   - Visit: https://developer.android.com/studio#command-tools
+   - Extract to a known location (e.g., `C:\Android\cmdline-tools`)
+   - Configure the `ANDROID_HOME` environment variable to point to your SDK location
+
+**Note:** Running `flutter doctor` will check if these components are properly installed and provide specific instructions if anything is missing.
+
+### macOS Users
+- Install Xcode from the Mac App Store for iOS development
+- Install CocoaPods: `sudo gem install cocoapods`
+
+### All Platforms
+Install Flutter:
+- Visit: https://docs.flutter.dev/install
+- Follow the platform-specific installation instructions
+- Add Flutter to your system PATH
+
 ## How to build the software
 
-You need to:
-Install flutter at: flutter.dev/install
+After completing the prerequisites above:
 
-Setup .env file with API keys (reach out via ed)
-This file should go in `frontend\valuables2`
+1. Setup .env file with API keys (reach out via ed)
+   - This file should go in `frontend\valuables2\assets\`
 
-Run:
-```
+2. Navigate to the project directory and install dependencies:
+```bash
 cd frontend\valuables2
 flutter pub get
-flutter doctor
 ```
 
-If android:
+3. Verify your setup by running:
+```bash
+flutter doctor
 ```
+   - This command checks if all required tools are installed
+   - Follow any instructions provided to fix missing components
+   - You should see green checkmarks for Flutter, your connected devices, and platform-specific tools
+
+4. (Optional) If building for Android, clean and build the project:
+```bash
 cd android
 ./gradlew clean
 ./gradlew build
 ```
+   - On Windows, use `gradlew.bat` instead of `./gradlew`
+   - This step is only needed if you plan to build Android APKs or run on Android devices/emulators
 
-Run the app:
-`flutter run`
+5. Run the app:
+```bash
+flutter run
+```
+   - You'll be prompted to select a target device
+   - For Windows: Choose [1] Windows, [2] Chrome, or [3] Edge
+   - For macOS: Choose [1] macOS
+   - No external simulator is required for desktop/web platforms
 
 ## How to test 
 Run all tests
