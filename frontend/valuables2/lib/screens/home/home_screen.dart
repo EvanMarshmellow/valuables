@@ -163,7 +163,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         ? Image.network(
                       imageUrl,
                       fit: BoxFit.contain, // letterbox, no crop/stretch
-                      errorBuilder: (_, __, ___) => _gridPlaceholder(),
+                      errorBuilder: (_, _, _) => _gridPlaceholder(),
                     )
                         : _gridPlaceholder(),
                   ),

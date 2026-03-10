@@ -100,6 +100,15 @@ lib/
 
 ## Installation and Testing Instructions
 
+### Prerequisites (Windows Users - READ THIS FIRST!)
+**Before installing Flutter**, Windows users need:
+1. **Visual Studio 2022** with "Desktop development with C++" workload (for Windows development)
+2. **Android Studio** or Android command line tools (for Android SDK)
+
+See [dev_doc.md](dev_doc.md#prerequisites) for detailed installation instructions.
+
+### Setup Steps
+
 ```bash
 # Install Flutter
 # - visit this link and follow the steps under "Install and set up Flutter":
@@ -114,28 +123,31 @@ cd frontend/valuables2
 # Install dependencies
 flutter pub get
 
-# Check latest versions
-# - to make sure all your dependencies are upto date or if you are missing anything use:
+# Check your setup and verify all components are installed
 flutter doctor
+# - ADDRESS ANY ISSUES shown by flutter doctor before proceeding
+# - On Windows, ensure Visual Studio and Android SDK show green checkmarks
 
-# if android
+# (Optional) If building for Android
 cd android
-./gradlew clean
-./gradle build
+./gradlew clean        # On Windows use: gradlew.bat clean
+./gradlew build        # On Windows use: gradlew.bat build
+cd ..
 
 # Run the app
 flutter run
-# - you can also directly run the app from VS Code by clicking "Run" then "Start Debugging" in the top navbar on your mac 
+# - you can also directly run the app from VS Code by clicking "Run" then "Start Debugging" in the top navbar 
 
 # Running on a Device
-# - after entering the above command, you will be asked where you want to run the app
-# - run it on either one of these options [1]: macOS (macos) if on Mac or [1]: Windows, [2]: Chrome, [3]: Edge if on Windows Machine
+# - after entering the "flutter run" command, you will be asked where you want to run the app
+# - Windows users: Choose [1] Windows, [2] Chrome, or [3] Edge
+# - macOS users: Choose [1] macOS
 # - These should exist on your machine by default, and setting up an external simulator is not necessary to run and test our app
 
 ## API keys
 # - the .env file containing the API keys for our project has not been pushed to our repo
 # - please reach out to us via Ed and we will share it
-# - the .env file should be placed inside a folder called "assets" which should be in the project root
+# - the .env file should be placed inside "frontend/valuables2/assets/" folder (create the "assets" folder if it doesn't exist)
 
 ## Testing
 # Run all tests
@@ -170,7 +182,13 @@ To checkout the beta version of our app run this command
 git checkout v1.0.0-beta
 ```
 ## Gamma Release
-To checkout the beta version of our app run this command
+To checkout the Gamma version of our app run this command
 ``` bash
 git checkout gamma-release
+```
+
+## Final Release
+To checkout the Final version of our app run this command
+``` bash
+git checkout final-release
 ```
