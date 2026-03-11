@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
@@ -6,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:image/image.dart' as img;
 import './add_item_success_dialog.dart';
 import './location_picker_screen.dart';
 
@@ -259,6 +261,44 @@ class _AddItemFormState extends State<AddItemForm> {
     );
   }
 
+  /// Laplacian variance blur detection.
+  /// Returns true if the image is too blurry (variance below threshold).
+  Future<bool> _isBlurry(XFile file) async {
+    try {
+      final bytes = await file.readAsBytes();
+      final decoded = img.decodeImage(bytes);
+      if (decoded == null) return false;
+
+      // Resize for speed (max 200px wide)
+      final resized = decoded.width > 200
+          ? img.copyResize(decoded, width: 200)
+          : decoded;
+      final gray = img.grayscale(resized);
+
+      final w = gray.width;
+      final h = gray.height;
+      final List<double> lap = [];
+
+      for (int y = 1; y < h - 1; y++) {
+        for (int x = 1; x < w - 1; x++) {
+          final center = img.getLuminance(gray.getPixel(x, y));
+          final top    = img.getLuminance(gray.getPixel(x, y - 1));
+          final bottom = img.getLuminance(gray.getPixel(x, y + 1));
+          final left   = img.getLuminance(gray.getPixel(x - 1, y));
+          final right  = img.getLuminance(gray.getPixel(x + 1, y));
+          lap.add((top + bottom + left + right - 4 * center).toDouble());
+        }
+      }
+
+      final mean = lap.reduce((a, b) => a + b) / lap.length;
+      final variance = lap.map((v) => pow(v - mean, 2)).reduce((a, b) => a + b) / lap.length;
+
+      return variance < 100; // threshold: below 100 = blurry
+    } catch (_) {
+      return false; // fail open — don't block upload on error
+    }
+  }
+
   Future<void> _pickImage(ImageSource source) async {
     try {
       final XFile? pickedFile = await _imagePicker.pickImage(
@@ -267,9 +307,46 @@ class _AddItemFormState extends State<AddItemForm> {
         maxHeight: 1024,
         imageQuality: 80,
       );
-      if (pickedFile != null) {
-        setState(() { _selectedImage = pickedFile; });
+      if (pickedFile == null) return;
+
+      final blurry = await _isBlurry(pickedFile);
+      if (!mounted) return;
+
+      if (blurry) {
+        await showDialog<void>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            title: const Column(
+              children: [
+                Icon(Icons.blur_on, color: Colors.orange, size: 36),
+                SizedBox(height: 8),
+                Text('Blurry Photo', textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+              ],
+            ),
+            content: const Text(
+              'Photo is blurry, please try again!',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 14),
+            ),
+            actionsAlignment: MainAxisAlignment.center,
+            actions: [
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.black,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                ),
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Retake Photo'),
+              ),
+            ],
+          ),
+        );
+        return; // always retake
       }
+
+      setState(() { _selectedImage = pickedFile; });
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
