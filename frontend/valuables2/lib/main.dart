@@ -64,6 +64,7 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       title: 'Valuables App',
       theme: ThemeData(
+        scaffoldBackgroundColor: Colors.white,
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
       ),
       home: StreamBuilder<AuthState>(

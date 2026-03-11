@@ -34,7 +34,7 @@ class _LoginScreenState extends State<LoginScreen> {
         email: _emailController.text.trim(),
         password: _passwordController.text,
       );
-      
+
       if (mounted) {
         // Successfully logged in - navigation handled by StreamBuilder in main.dart
       }
@@ -53,7 +53,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _handleForgotPassword() async {
     final email = _emailController.text.trim();
-    
+
     if (email.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please enter your email first')),
@@ -63,7 +63,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     try {
       await _supabaseService.resetPassword(email);
-      
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -75,11 +75,11 @@ class _LoginScreenState extends State<LoginScreen> {
     } catch (error) {
       if (mounted) {
         String message = 'Failed to send reset email';
-        
+
         if (error.toString().contains('rate_limit')) {
           message = 'Too many requests. Please try again later.';
         }
-        
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(message),
@@ -112,20 +112,22 @@ class _LoginScreenState extends State<LoginScreen> {
               const Text(
                 'UW Valuables',
                 style: TextStyle(
-                  fontSize: 24,
+                  fontSize: 26,
                   fontWeight: FontWeight.bold,
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Sign in to continue',
+              Text(
+                'Find and report lost items across the UW campus',
                 style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.grey,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: Theme.of(context).colorScheme.primary,
                 ),
+                textAlign: TextAlign.center,
               ),
               const SizedBox(height: 32),
-              
+
               // Email field
               TextField(
                 controller: _emailController,
@@ -138,7 +140,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 enabled: !_isLoading,
               ),
               const SizedBox(height: 16),
-              
+
               // Password field
               TextField(
                 controller: _passwordController,
@@ -162,7 +164,7 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
 
               const SizedBox(height: 16),
-              
+
               // Error message
               if (_errorMessage != null)
                 Padding(
@@ -173,13 +175,15 @@ class _LoginScreenState extends State<LoginScreen> {
                     textAlign: TextAlign.center,
                   ),
                 ),
-              
+
               // Login button
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
                   onPressed: _isLoading ? null : _handleLogin,
                   style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.black,
+                    foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 16),
                   ),
                   child: _isLoading
@@ -193,7 +197,7 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
 
               const SizedBox(height: 16),
-              
+
               // Temporary note for development
               const Text(
                 'Test account: test@uw.edu / password123',

@@ -69,7 +69,10 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('@${widget.username}'),
+        title: Text(
+          '@${widget.username}',
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
       ),
       body: _isLoading
