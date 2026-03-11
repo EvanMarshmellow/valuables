@@ -59,7 +59,11 @@ class _ChatListScreenState extends State<ChatListScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('My Messages'),
+        title: const Text(
+          'Messages',
+          style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
+        ),
+        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
         elevation: 0,
       ),
       body: StreamBuilder(

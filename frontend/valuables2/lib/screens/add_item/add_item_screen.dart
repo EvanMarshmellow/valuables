@@ -11,15 +11,15 @@ class AddItemScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
         elevation: 0,
-        centerTitle: false,
+        centerTitle: true,
         title: const Text(
           'Report an Item',
           style: TextStyle(
             color: Colors.black,
             fontWeight: FontWeight.bold,
-            fontSize: 22,
+            fontSize: 24,
           ),
         ),
       ),

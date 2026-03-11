@@ -37,6 +37,7 @@ class _BottomNavState extends State<BottomNav> {
       body: _pages[_selectedIndex],
       bottomNavigationBar: BottomNavigationBar(
         type: BottomNavigationBarType.fixed,
+        backgroundColor: const Color(0xFFEDE3FF),
         currentIndex: _selectedIndex,
         onTap: _onItemTapped,
         items: const [
