@@ -11,6 +11,10 @@ Our goals are
 
 Our living doc: https://docs.google.com/document/d/1iF8nfwGuj0K-hpLh1iN-1OKtf7wsrf0dSilNMW6BSQw/edit?usp=sharing
 
+## Documents
+- **User Documentation:** located at user_doc.md
+- **Developer Documentation:** located at dev_doc.md
+
 ## UW Valuables2
 
 - [Living Project Document](https://docs.google.com/document/d/1iF8nfwGuj0K-hpLh1iN-1OKtf7wsrf0dSilNMW6BSQw/edit?usp=sharing)
@@ -20,6 +24,12 @@ Our living doc: https://docs.google.com/document/d/1iF8nfwGuj0K-hpLh1iN-1OKtf7ws
 - **Frontend:** Flutter
 - **Backend/Database:** Supabase
 - **ML/AI:** Sightengine
+- **Deployment** Netlify
+
+## Gen AI used for code development
+
+- **Claude**
+- **Gemini**
 
 ## Folder Layout
 
@@ -90,6 +100,15 @@ lib/
 
 ## Installation and Testing Instructions
 
+### Prerequisites (Windows Users - READ THIS FIRST!)
+**Before installing Flutter**, Windows users need:
+1. **Visual Studio 2022** with "Desktop development with C++" workload (for Windows development)
+2. **Android Studio** or Android command line tools (for Android SDK)
+
+See [dev_doc.md](dev_doc.md#prerequisites) for detailed installation instructions.
+
+### Setup Steps
+
 ```bash
 # Install Flutter
 # - visit this link and follow the steps under "Install and set up Flutter":
@@ -104,28 +123,31 @@ cd frontend/valuables2
 # Install dependencies
 flutter pub get
 
-# Check latest versions
-# - to make sure all your dependencies are upto date or if you are missing anything use:
+# Check your setup and verify all components are installed
 flutter doctor
+# - ADDRESS ANY ISSUES shown by flutter doctor before proceeding
+# - On Windows, ensure Visual Studio and Android SDK show green checkmarks
 
-# if android
+# (Optional) If building for Android
 cd android
-./gradlew clean
-./gradle build
+./gradlew clean        # On Windows use: gradlew.bat clean
+./gradlew build        # On Windows use: gradlew.bat build
+cd ..
 
 # Run the app
 flutter run
-# - you can also directly run the app from VS Code by clicking "Run" then "Start Debugging" in the top navbar on your mac 
+# - you can also directly run the app from VS Code by clicking "Run" then "Start Debugging" in the top navbar 
 
 # Running on a Device
-# - after entering the above command, you will be asked where you want to run the app
-# - run it on either one of these options [1]: macOS (macos) if on Mac or [1]: Windows, [2]: Chrome, [3]: Edge if on Windows Machine
+# - after entering the "flutter run" command, you will be asked where you want to run the app
+# - Windows users: Choose [1] Windows, [2] Chrome, or [3] Edge
+# - macOS users: Choose [1] macOS
 # - These should exist on your machine by default, and setting up an external simulator is not necessary to run and test our app
 
 ## API keys
 # - the .env file containing the API keys for our project has not been pushed to our repo
 # - please reach out to us via Ed and we will share it
-# - the .env file should be placed inside a folder called "assets" which should be in the project root
+# - the .env file should be placed inside "frontend/valuables2/assets/" folder (create the "assets" folder if it doesn't exist)
 
 ## Testing
 # Run all tests
@@ -138,17 +160,21 @@ flutter test --coverage
 ```
 
 ## Functional Use Cases
-So far, when users open our app they are able to login. However, they must use the test email and password provided.
-After logging in, users are able to "Add an Item" by going to the add page, filling in a description, and submitting it.
-The new item is successfully added to the database of the app and automatically displayed on the homepage 
-so users are able to browse through all the items which are currently found and need to be claimed
-and items which are lost and need to be found. So this use case ensures that the frontend of our app is connected to the backed
-such that users are able to successfully add items to the app and all users are able to view them. 
+When users open our app they are able to login or signup by making their own account.
 
-The next use case we are working on is setting up the MAP UI so users are able to view the lost items and found items on a map
-where they will be pinned at the location lost/found. We are also working on setting up a profile page so users are able to create 
-an account with the desired email and password instead of the default test one. This will allow users to chat with each other so 
-they can communicate how to retrieve items.
+One use case we have is after logging in, users are able to "Add an Item" by going to the add page, filling in a description, and submitting it.
+The new item is successfully added to the database of the app and automatically displayed on the homepage 
+so users are able to browse through all the items that are currently found and need to be claimed
+and items that are lost and need to be found.  
+
+Another use case we have is that the user is able to browse the homepage, looking for items that might be theirs. If they have posted it before, 
+they can use our AI matching feature that looks for posts that are similar to theirs to see if someone has already found their item. 
+Through our homepage, they can message the user and submit a claim and arrange to meet up to give back the item
+
+The last functional use case we have is that a user can browse the map, looking for their item where they think they might have lost their item.
+To make this process easier, they can filter out to just see the found items on the map. Once they find their item, they can follow the use case
+above by searching for their item and messaging the finder.
+
 
 ## Beta Release
 To checkout the beta version of our app run this command
@@ -156,7 +182,13 @@ To checkout the beta version of our app run this command
 git checkout v1.0.0-beta
 ```
 ## Gamma Release
-To checkout the beta version of our app run this command
+To checkout the Gamma version of our app run this command
 ``` bash
 git checkout gamma-release
+```
+
+## Final Release
+To checkout the Final version of our app run this command
+``` bash
+git checkout final-release
 ```

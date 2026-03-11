@@ -13,6 +13,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   String _selectedCategory = 'All';
   String _searchQuery = '';
+  String _selectedItemTab = 'found';
 
   static const List<Map<String, dynamic>> _categories = [
     {'label': 'All', 'icon': Icons.grid_view},
@@ -34,14 +35,12 @@ class _HomeScreenState extends State<HomeScreen> {
     final foundRes = await client
         .from('found_item_pin')
         .select()
-        .eq('status', 'active')
         .order('created_at', ascending: false)
         .limit(20);
 
     final lostRes = await client
         .from('lost_item_pin')
         .select()
-        .eq('status', 'active')
         .order('created_at', ascending: false)
         .limit(20);
 
@@ -246,9 +245,137 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _sectionHeader(String title) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      child: Text(
+        title,
+        style: const TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+
+  Widget _itemsGrid(
+    List<Map<String, dynamic>> items,
+    Map<String, double> ratings,
+  ) {
+    return SliverPadding(
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+      sliver: SliverGrid(
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 3,
+          crossAxisSpacing: 8,
+          mainAxisSpacing: 8,
+          childAspectRatio: 0.65,
+        ),
+        delegate: SliverChildBuilderDelegate(
+          (context, index) => _buildGridItem(items[index], ratings),
+          childCount: items.length,
+        ),
+      ),
+    );
+  }
+
+  Widget _emptySectionMessage(String text) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 2, 16, 12),
+      child: Text(
+        text,
+        style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+      ),
+    );
+  }
+
+  Widget _itemTypeTabs() {
+    Widget tab(String label, String value) {
+      final selected = _selectedItemTab == value;
+      return Expanded(
+        child: GestureDetector(
+          onTap: () => setState(() => _selectedItemTab = value),
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            decoration: BoxDecoration(
+              color: selected ? Colors.black : Colors.white,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(
+                color: selected ? Colors.black : Colors.grey.shade300,
+              ),
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              label,
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                color: selected ? Colors.white : Colors.black,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+      child: Row(
+        children: [
+          tab('Found Items', 'found'),
+          const SizedBox(width: 10),
+          tab('Lost Items', 'lost'),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      appBar: AppBar(
+        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
+        centerTitle: true,
+        title: const Text(
+          'Lost & Found',
+          style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
+        ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: GestureDetector(
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const RecommendationsScreen(),
+                ),
+              ),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                decoration: BoxDecoration(
+                  color: Colors.orange.shade50,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: Colors.orange.shade200),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.auto_awesome, size: 16, color: Colors.orange.shade700),
+                    const SizedBox(width: 5),
+                    Text(
+                      'Matches',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.orange.shade700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
       backgroundColor: Colors.white,
       body: SafeArea(
         child: FutureBuilder<
@@ -257,60 +384,10 @@ class _HomeScreenState extends State<HomeScreen> {
           builder: (context, snapshot) {
             return CustomScrollView(
               slivers: [
-                // ── Header row ──────────────────────────────────────────
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'Lost & Found',
-                          style: TextStyle(
-                              fontSize: 22, fontWeight: FontWeight.bold),
-                        ),
-                        GestureDetector(
-                          onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                                builder: (_) => const RecommendationsScreen()),
-                          ),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 7),
-                            decoration: BoxDecoration(
-                              color: Colors.orange.shade50,
-                              borderRadius: BorderRadius.circular(20),
-                              border:
-                              Border.all(color: Colors.orange.shade200),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.auto_awesome,
-                                    size: 16, color: Colors.orange.shade700),
-                                const SizedBox(width: 5),
-                                Text(
-                                  'Matches',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                    color: Colors.orange.shade700,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-
                 // ── Search bar ──────────────────────────────────────────
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 16, vertical: 10),
@@ -397,7 +474,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
 
-                // ── Grid ─────────────────────────────────────────────────
+                SliverToBoxAdapter(child: _itemTypeTabs()),
+
+                // ── Grid sections ───────────────────────────────────────
                 if (snapshot.connectionState == ConnectionState.waiting)
                   const SliverFillRemaining(
                     child: Center(child: CircularProgressIndicator()),
@@ -407,37 +486,45 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: Center(child: Text('Error loading items')),
                   )
                 else
-                  Builder(
-                    builder: (context) {
-                      final data = snapshot.data!;
-                      final items = _filter(data.items);
-                      final ratings = data.ratings;
+                  ...() {
+                    final data = snapshot.data!;
+                    final items = _filter(data.items);
+                    final ratings = data.ratings;
 
-                      if (items.isEmpty) {
-                        return const SliverFillRemaining(
+                    if (items.isEmpty) {
+                      return <Widget>[
+                        const SliverFillRemaining(
                           child: Center(child: Text('No items found')),
-                        );
-                      }
+                        ),
+                      ];
+                    }
 
-                      return SliverPadding(
-                        padding: const EdgeInsets.all(12),
-                        sliver: SliverGrid(
-                          gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 4,
-                            crossAxisSpacing: 8,
-                            mainAxisSpacing: 8,
-                            childAspectRatio: 0.65,
-                          ),
-                          delegate: SliverChildBuilderDelegate(
-                                (context, index) =>
-                                _buildGridItem(items[index], ratings),
-                            childCount: items.length,
+                    final foundItems =
+                        items.where((item) => item['_table'] == 'found').toList();
+                    final lostItems =
+                        items.where((item) => item['_table'] == 'lost').toList();
+
+                    final visibleItems = _selectedItemTab == 'found'
+                        ? foundItems
+                        : lostItems;
+                    final visibleTitle = _selectedItemTab == 'found'
+                        ? 'Found Items'
+                        : 'Lost Items';
+
+                    return <Widget>[
+                      SliverToBoxAdapter(child: _sectionHeader(visibleTitle)),
+                      if (visibleItems.isNotEmpty)
+                        _itemsGrid(visibleItems, ratings)
+                      else
+                        SliverToBoxAdapter(
+                          child: _emptySectionMessage(
+                            _selectedItemTab == 'found'
+                                ? 'No found items match your filters.'
+                                : 'No lost items match your filters.',
                           ),
                         ),
-                      );
-                    },
-                  ),
+                    ];
+                  }(),
               ],
             );
           },

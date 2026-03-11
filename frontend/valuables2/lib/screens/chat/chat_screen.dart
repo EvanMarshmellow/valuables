@@ -376,7 +376,7 @@ class _ChatScreenState extends State<ChatScreen> {
     return GestureDetector(
       onTap: _openReceiverProfile,
       behavior: HitTestBehavior.opaque,
-      child: Column(
+      child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           CircleAvatar(
@@ -398,15 +398,22 @@ class _ChatScreenState extends State<ChatScreen> {
             )
                 : null,
           ),
-          const SizedBox(height: 6),
-          Text(
-            widget.receiverName.isNotEmpty ? widget.receiverName : 'Chat',
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+          const SizedBox(width: 10),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                widget.receiverName.isNotEmpty ? widget.receiverName : 'Chat',
+                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                overflow: TextOverflow.ellipsis,
+              ),
+              if (_receiverRating != null && _receiverRating! > 0)
+                _ratingBadge(_receiverRating!)
+              else
+                const SizedBox(height: 13),
+            ],
           ),
-          if (_receiverRating != null && _receiverRating! > 0)
-            _ratingBadge(_receiverRating!)
-          else
-            const SizedBox(height: 13),
         ],
       ),
     );
@@ -424,7 +431,8 @@ class _ChatScreenState extends State<ChatScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        toolbarHeight: 80,
+        toolbarHeight: 72,
+        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
         centerTitle: true,
         title: _buildAppBarTitle(),
         actions: [
@@ -440,32 +448,6 @@ class _ChatScreenState extends State<ChatScreen> {
               ),
             )
           else ...[
-            if (_canSubmitClaim)
-              _submittingClaim
-                  ? const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16),
-                child: Center(
-                  child: SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                ),
-              )
-                  : TextButton.icon(
-                onPressed: () => _submitClaimFromChat(supabaseService),
-                icon: const Icon(
-                  Icons.assignment_turned_in_outlined,
-                  color: Colors.black,
-                ),
-                label: const Text(
-                  'Claim Item',
-                  style: TextStyle(
-                    color: Colors.black,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
             if (_activeClaim != null && _isPoster && !_handoffDone)
               TextButton.icon(
                 onPressed: () => _onGotItemBack(supabaseService),
@@ -563,6 +545,44 @@ class _ChatScreenState extends State<ChatScreen> {
                         ],
                       ],
                     ),
+                  ),
+
+                if (_canSubmitClaim)
+                  Container(
+                    width: double.infinity,
+                    margin: const EdgeInsets.only(bottom: 8),
+                    child: _submittingClaim
+                        ? const Center(
+                            child: SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                          )
+                        : Center(
+                            child: ElevatedButton.icon(
+                              onPressed: () => _submitClaimFromChat(supabaseService),
+                              icon: const Icon(Icons.assignment_turned_in_outlined),
+                              label: const Text(
+                                'Claim Item',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 16,
+                                ),
+                              ),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.black,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 18,
+                                  vertical: 10,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                              ),
+                            ),
+                          ),
                   ),
 
                 if (_activeClaim != null && _isPoster && !_handoffDone)
