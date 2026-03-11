@@ -26,6 +26,14 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>This app needs camera access to take photos of found items.</string>
+	<key>NSLocationAlwaysUsageDescription</key>
+	<string>This app uses your location to pin where items were found or lost on the map.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>This app uses your location to pin where items were found or lost on the map.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>This app needs photo library access to select images of found items.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -33,14 +41,6 @@
 	</dict>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
-	<key>NSCameraUsageDescription</key>
-	<string>This app needs camera access to take photos of found items.</string>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>This app needs photo library access to select images of found items.</string>
-	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>This app uses your location to pin where items were found or lost on the map.</string>
-	<key>NSLocationAlwaysUsageDescription</key>
-	<string>This app uses your location to pin where items were found or lost on the map.</string>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>

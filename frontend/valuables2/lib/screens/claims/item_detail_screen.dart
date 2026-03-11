@@ -260,7 +260,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                     height: 260,
                     width: double.infinity,
                     fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) => _imagePlaceholder(),
+                    errorBuilder: (_, _, _) => _imagePlaceholder(),
                   )
                       : _imagePlaceholder(),
                 ),

@@ -147,7 +147,8 @@ class _HomeScreenState extends State<HomeScreen> {
         context,
         MaterialPageRoute(builder: (_) => ItemDetailScreen(item: item)),
       ),
-      child: Column(
+      child: ClipRect(
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Square image with letterboxing
@@ -163,7 +164,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         ? Image.network(
                       imageUrl,
                       fit: BoxFit.contain, // letterbox, no crop/stretch
-                      errorBuilder: (_, __, ___) => _gridPlaceholder(),
+                      errorBuilder: (_, _, _) => _gridPlaceholder(),
                     )
                         : _gridPlaceholder(),
                   ),
@@ -204,7 +205,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
 
-          const SizedBox(height: 6),
+          const SizedBox(height: 3),
 
           // Item type
           Text(
@@ -231,6 +232,7 @@ class _HomeScreenState extends State<HomeScreen> {
             style: TextStyle(color: Colors.grey.shade400, fontSize: 9),
           ),
         ],
+      ),
       ),
     );
   }
